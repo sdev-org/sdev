@@ -17966,7 +17966,7 @@ var init_css = __esm({
 var html_default;
 var init_html = __esm({
   "raw:C:\\Users\\User\\Documents\\sdev-web-anti\\sdev-web\\lang\\web\\html.sdev"() {
-    html_default = '# =============================================================================\r\n# SDEV Self-Hosted Web Toolkit: HTML5 & SVG Document Builder (lang/web/html.sdev)\r\n# Authored in 100% pure SDEV \u2014 compiled by the self-hosted SDEV compiler.\r\n# =============================================================================\r\n\r\nuse "lang/stdlib/v2/text.sdev"\r\nuse "lang/web/icons.sdev"\r\nuse "lang/web/themes.sdev"\r\nuse "lang/web/transpiler.sdev"\r\nuse "lang/web/css.sdev"\r\n\r\n# _web_doc slots:\r\n# 0: active ("1" or "0")\r\n# 1: title\r\n# 2: lang\r\n# 3: desc\r\n# 4: favicon\r\n# 5: theme\r\n# 6: head\r\n# 7: css\r\n# 8: body\r\n# 9: js\r\n# 10: state_entries\r\nset _web_doc to mklist(16)\r\nset _web_doc[0] to "0"\r\nset _web_doc[1] to "sdev App"\r\nset _web_doc[2] to "en"\r\nset _web_doc[3] to ""\r\nset _web_doc[4] to "/favicon.png"\r\nset _web_doc[5] to "sdev-dark"\r\nset _web_doc[6] to ""\r\nset _web_doc[7] to ""\r\nset _web_doc[8] to ""\r\nset _web_doc[9] to ""\r\nset _web_doc[10] to ""\r\n\r\nto web_escape_html with s\r\n  set raw_s to concat(s, "")\r\n  if find(raw_s, chr(1)) >= 0\r\n    set out_mix to replace(raw_s, chr(1), "")\r\n    set out_mix to replace(out_mix, chr(2), "")\r\n    return concat(out_mix, "")\r\n  end\r\n  set out to replace(raw_s, "&", "&amp;")\r\n  set out to replace(out, "<", "&lt;")\r\n  set out to replace(out, ">", "&gt;")\r\n  set out to replace(out, "\\"", "&quot;")\r\n  return concat(out, "")\r\nend\r\n\r\nto web_escape_attr with s\r\n  set raw_s to concat(s, "")\r\n  set out to replace(raw_s, "&", "&amp;")\r\n  set out to replace(out, "\\"", "&quot;")\r\n  set out to replace(out, "<", "&lt;")\r\n  set out to replace(out, ">", "&gt;")\r\n  return concat(out, "")\r\nend\r\n\r\nto raw with html_str\r\n  return chr(1) + html_str + chr(2)\r\nend\r\n\r\nto web_tome_get_str with t key fallback\r\n  set ks to keys(t)\r\n  set vs to values(t)\r\n  set n to length(ks)\r\n  set i to 0\r\n  while i < n\r\n    if str_eq(ks[i], key)\r\n      return concat(vs[i], "")\r\n    end\r\n    set i to i + 1\r\n  end\r\n  return concat(fallback, "")\r\nend\r\n\r\nto web_attrs_from_tome with attrs_tome\r\n  set ks to keys(attrs_tome)\r\n  set vs to values(attrs_tome)\r\n  set n to length(ks)\r\n  set out to ""\r\n  set i to 0\r\n  while i < n\r\n    set k to concat(ks[i], "")\r\n    set v to concat(vs[i], "")\r\n    if str_eq(k, "bind")\r\n      set out to out + " data-bind-value=\\"" + web_escape_attr(v) + "\\""\r\n    else\r\n      if str_eq(k, "bind_text")\r\n        set out to out + " data-bind-text=\\"" + web_escape_attr(v) + "\\""\r\n      else\r\n        if str_eq(k, "bind_html")\r\n          set out to out + " data-bind-html=\\"" + web_escape_attr(v) + "\\""\r\n        else\r\n          if str_eq(k, "bind_show")\r\n            set out to out + " data-bind-show=\\"" + web_escape_attr(v) + "\\""\r\n          else\r\n            if str_eq(v, "false") or length(v) is 0\r\n              if text_starts_with(k, "aria-") or text_starts_with(k, "data-")\r\n                set out to out + " " + k + "=\\"" + web_escape_attr(v) + "\\""\r\n              end\r\n            else\r\n              if str_eq(v, "true") and (str_eq(k, "disabled") or str_eq(k, "checked") or str_eq(k, "required") or str_eq(k, "selected") or str_eq(k, "readonly") or str_eq(k, "multiple") or str_eq(k, "open") or str_eq(k, "controls") or str_eq(k, "autoplay") or str_eq(k, "loop") or str_eq(k, "muted"))\r\n                set out to out + " " + k\r\n              else\r\n                set out to out + " " + k + "=\\"" + web_escape_attr(v) + "\\""\r\n              end\r\n            end\r\n          end\r\n        end\r\n      end\r\n    end\r\n    set i to i + 1\r\n  end\r\n  return concat(out, "")\r\nend\r\n\r\nto web_el with tag_name content attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set inner to web_escape_html(content)\r\n  set html to "<" + tag_name + a_str + ">" + inner + "</" + tag_name + ">"\r\n  return raw(html)\r\nend\r\n\r\nto web_el_raw with tag_name inner_html attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set clean_inner to replace(replace(inner_html, chr(1), ""), chr(2), "")\r\n  set html to "<" + tag_name + a_str + ">" + clean_inner + "</" + tag_name + ">"\r\n  return raw(html)\r\nend\r\n\r\nto web_void_el with tag_name attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  return raw("<" + tag_name + a_str + ">")\r\nend\r\n\r\nto web_parse_tag_spec with spec\r\n  set clean to trim(spec)\r\n  set tname to "div"\r\n  set id_val to ""\r\n  set cls_val to ""\r\n  set n to length(clean)\r\n  set i to 0\r\n  set mode to 0\r\n  set cur to ""\r\n  while i <= n\r\n    set c to 0\r\n    if i < n\r\n      set c to ord(clean, i)\r\n    end\r\n    if i is n or c is 46 or c is 35\r\n      if length(cur) > 0\r\n        if mode is 0\r\n          set tname to cur\r\n        else\r\n          if mode is 1\r\n            if length(cls_val) > 0\r\n              set cls_val to cls_val + " " + cur\r\n            else\r\n              set cls_val to cur\r\n            end\r\n          else\r\n            set id_val to cur\r\n          end\r\n        end\r\n      end\r\n      set cur to ""\r\n      if c is 46\r\n        set mode to 1\r\n      end\r\n      if c is 35\r\n        set mode to 2\r\n      end\r\n    else\r\n      set cur to cur + chr(c)\r\n    end\r\n    set i to i + 1\r\n  end\r\n  if length(tname) is 0\r\n    set tname to "div"\r\n  end\r\n  return [tname, id_val, cls_val]\r\nend\r\n\r\nto web_tag_emmet with spec content attrs_tome\r\n  set parsed to web_parse_tag_spec(spec)\r\n  set tname to concat(parsed[0], "")\r\n  set id_val to concat(parsed[1], "")\r\n  set cls_val to concat(parsed[2], "")\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set extra_a to ""\r\n  if length(id_val) > 0\r\n    set extra_a to extra_a + " id=\\"" + web_escape_attr(id_val) + "\\""\r\n  end\r\n  if length(cls_val) > 0\r\n    set extra_a to extra_a + " class=\\"" + web_escape_attr(cls_val) + "\\""\r\n  end\r\n  set inner to web_escape_html(content)\r\n  return raw("<" + tname + extra_a + a_str + ">" + inner + "</" + tname + ">")\r\nend\r\n\r\n# \u2500\u2500 Stateful Document Operations \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\r\n\r\nto page with title_str\r\n  set _web_doc[0] to "1"\r\n  set _web_doc[1] to concat(title_str, "")\r\n  set _web_doc[2] to "en"\r\n  set _web_doc[3] to ""\r\n  set _web_doc[4] to "/favicon.png"\r\n  set _web_doc[5] to "sdev-dark"\r\n  set _web_doc[6] to ""\r\n  set _web_doc[7] to ""\r\n  set _web_doc[8] to ""\r\n  set _web_doc[9] to ""\r\n  set _web_doc[10] to ""\r\n  return 0\r\nend\r\n\r\nto web_meta with desc_str favicon_href\r\n  set _web_doc[3] to concat(desc_str, "")\r\n  if length(favicon_href) > 0\r\n    set _web_doc[4] to concat(favicon_href, "")\r\n  end\r\n  return 0\r\nend\r\n\r\nto theme with theme_name\r\n  set _web_doc[5] to concat(theme_name, "")\r\n  return 0\r\nend\r\n\r\nto web_emit with html_frag\r\n  set clean to replace(replace(html_frag, chr(1), ""), chr(2), "")\r\n  set cur to concat(_web_doc[8], "")\r\n  set _web_doc[8] to cur + clean + "\\n"\r\n  return 0\r\nend\r\n\r\nto raw_html with html_str\r\n  return web_emit(html_str)\r\nend\r\n\r\nto web_add_css with rule_str\r\n  set cur to concat(_web_doc[7], "")\r\n  if length(cur) > 0\r\n    set _web_doc[7] to cur + "\\n" + rule_str\r\n  else\r\n    set _web_doc[7] to concat(rule_str, "")\r\n  end\r\n  return 0\r\nend\r\n\r\nto web_add_js with js_str\r\n  set cur to concat(_web_doc[9], "")\r\n  if length(cur) > 0\r\n    set _web_doc[9] to cur + "\\n" + js_str\r\n  else\r\n    set _web_doc[9] to concat(js_str, "")\r\n  end\r\n  return 0\r\nend\r\n\r\nto style with selector style_tome\r\n  return web_add_css(web_style_rule(selector, style_tome))\r\nend\r\n\r\nto style_nested with parent_sel child_sel style_tome\r\n  return web_add_css(web_nested_rule(parent_sel, child_sel, style_tome))\r\nend\r\n\r\nto media_style with bp selector style_tome\r\n  return web_add_css(web_media_rule(bp, web_style_rule(selector, style_tome)))\r\nend\r\n\r\nto keyframes with name from_tome to_tome\r\n  return web_add_css(web_keyframes_rule(name, from_tome, to_tome))\r\nend\r\n\r\nto css_vars with vars_tome\r\n  return web_add_css(web_css_vars_rule(vars_tome))\r\nend\r\n\r\nto css_var with name fallback\r\n  return web_css_var(name, fallback)\r\nend\r\n\r\nto script_raw with js_code\r\n  return web_add_js(js_code)\r\nend\r\n\r\nto script_sdev with sdev_code\r\n  return web_add_js(sdev_to_js(sdev_code))\r\nend\r\n\r\nto client_fn with name params sdev_body\r\n  return web_add_js(web_client_fn_js(name, params, sdev_body))\r\nend\r\n\r\nto on_ready with sdev_body\r\n  return web_add_js(web_on_ready_js(sdev_body))\r\nend\r\n\r\nto web_state_init with key val_json\r\n  set entry to "\\"" + key + "\\": " + val_json\r\n  set cur to concat(_web_doc[10], "")\r\n  if length(cur) > 0\r\n    set _web_doc[10] to cur + ", " + entry\r\n  else\r\n    set _web_doc[10] to entry\r\n  end\r\n  return 0\r\nend\r\n\r\n# \u2500\u2500 Open / Close Structural Tags \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\r\n\r\nto open_tag with tag_name attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  return web_emit("<" + tag_name + a_str + ">")\r\nend\r\n\r\nto close_tag with tag_name\r\n  return web_emit("</" + tag_name + ">")\r\nend\r\n\r\nto open_main with attrs_tome\r\n  return open_tag("main", attrs_tome)\r\nend\r\nto end_main\r\n  return close_tag("main")\r\nend\r\n\r\nto open_header with attrs_tome\r\n  return open_tag("header", attrs_tome)\r\nend\r\nto end_header\r\n  return close_tag("header")\r\nend\r\n\r\nto open_footer with attrs_tome\r\n  return open_tag("footer", attrs_tome)\r\nend\r\nto end_footer\r\n  return close_tag("footer")\r\nend\r\n\r\nto open_nav with attrs_tome\r\n  return open_tag("nav", attrs_tome)\r\nend\r\nto end_nav\r\n  return close_tag("nav")\r\nend\r\n\r\nto open_section with attrs_tome\r\n  return open_tag("section", attrs_tome)\r\nend\r\nto end_section\r\n  return close_tag("section")\r\nend\r\n\r\nto open_div with attrs_tome\r\n  return open_tag("div", attrs_tome)\r\nend\r\nto end_div\r\n  return close_tag("div")\r\nend\r\n\r\nto open_form with attrs_tome\r\n  return open_tag("form", attrs_tome)\r\nend\r\nto end_form\r\n  return close_tag("form")\r\nend\r\n\r\nto open_ul with attrs_tome\r\n  return open_tag("ul", attrs_tome)\r\nend\r\nto end_ul\r\n  return close_tag("ul")\r\nend\r\n\r\nto open_ol with attrs_tome\r\n  return open_tag("ol", attrs_tome)\r\nend\r\nto end_ol\r\n  return close_tag("ol")\r\nend\r\n\r\nto open_article with attrs_tome\r\n  return open_tag("article", attrs_tome)\r\nend\r\nto end_article\r\n  return close_tag("article")\r\nend\r\n\r\nto open_aside with attrs_tome\r\n  return open_tag("aside", attrs_tome)\r\nend\r\nto end_aside\r\n  return close_tag("aside")\r\nend\r\n\r\n# \u2500\u2500 Element Emitters \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\r\n\r\nto div with content attrs_tome\r\n  set f to web_el("div", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto section with content attrs_tome\r\n  set f to web_el("section", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto header_el with content attrs_tome\r\n  set f to web_el("header", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto footer_el with content attrs_tome\r\n  set f to web_el("footer", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto nav_el with content attrs_tome\r\n  set f to web_el("nav", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto article with content attrs_tome\r\n  set f to web_el("article", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto aside with content attrs_tome\r\n  set f to web_el("aside", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h1 with text attrs_tome\r\n  set f to web_el("h1", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h2 with text attrs_tome\r\n  set f to web_el("h2", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h3 with text attrs_tome\r\n  set f to web_el("h3", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h4 with text attrs_tome\r\n  set f to web_el("h4", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h5 with text attrs_tome\r\n  set f to web_el("h5", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h6 with text attrs_tome\r\n  set f to web_el("h6", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto p with text attrs_tome\r\n  set f to web_el("p", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto span with text attrs_tome\r\n  set f to web_el("span", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto small with text attrs_tome\r\n  set f to web_el("small", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto strong with text attrs_tome\r\n  set f to web_el("strong", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto em with text attrs_tome\r\n  set f to web_el("em", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto code_el with text attrs_tome\r\n  set f to web_el("code", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto pre_el with text attrs_tome\r\n  set f to web_el("pre", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto a_html with text href attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set inner to web_escape_html(text)\r\n  return raw("<a href=\\"" + web_escape_attr(href) + "\\"" + a_str + ">" + inner + "</a>")\r\nend\r\n\r\nto a_link with text href attrs_tome\r\n  set f to a_html(text, href, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto btn_html with text attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set inner to web_escape_html(text)\r\n  return raw("<button type=\\"button\\"" + a_str + ">" + inner + "</button>")\r\nend\r\n\r\nto btn with text attrs_tome\r\n  set f to btn_html(text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto img_el with src alt attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set f to raw("<img src=\\"" + web_escape_attr(src) + "\\" alt=\\"" + web_escape_attr(alt) + "\\"" + a_str + ">")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto input_el with input_type placeholder attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set ph to ""\r\n  if length(placeholder) > 0\r\n    set ph to " placeholder=\\"" + web_escape_attr(placeholder) + "\\""\r\n  end\r\n  set f to raw("<input type=\\"" + web_escape_attr(input_type) + "\\"" + ph + a_str + ">")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto textarea_el with placeholder attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set ph to ""\r\n  if length(placeholder) > 0\r\n    set ph to " placeholder=\\"" + web_escape_attr(placeholder) + "\\""\r\n  end\r\n  set f to raw("<textarea" + ph + a_str + "></textarea>")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto label_el with text for_id attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set fa to ""\r\n  if length(for_id) > 0\r\n    set fa to " for=\\"" + web_escape_attr(for_id) + "\\""\r\n  end\r\n  set f to raw("<label" + fa + a_str + ">" + web_escape_html(text) + "</label>")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto option_el with text val selected_flag\r\n  set sel to ""\r\n  if selected_flag is 1\r\n    set sel to " selected"\r\n  end\r\n  set f to raw("<option value=\\"" + web_escape_attr(val) + "\\"" + sel + ">" + web_escape_html(text) + "</option>")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto li_html with text attrs_tome\r\n  return web_el("li", text, attrs_tome)\r\nend\r\n\r\nto li_el with text attrs_tome\r\n  set f to web_el("li", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto ul_list with items_list attrs_tome\r\n  set n to length(items_list)\r\n  set inner to ""\r\n  set i to 0\r\n  while i < n\r\n    set item to concat(items_list[i], "")\r\n    set item_clean to replace(replace(item, chr(1), ""), chr(2), "")\r\n    if text_starts_with(trim(item_clean), "<li")\r\n      set inner to inner + item_clean\r\n    else\r\n      set inner to inner + "<li>" + web_escape_html(item) + "</li>"\r\n    end\r\n    set i to i + 1\r\n  end\r\n  set f to web_el_raw("ul", inner, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto ol_list with items_list attrs_tome\r\n  set n to length(items_list)\r\n  set inner to ""\r\n  set i to 0\r\n  while i < n\r\n    set item to concat(items_list[i], "")\r\n    set item_clean to replace(replace(item, chr(1), ""), chr(2), "")\r\n    if text_starts_with(trim(item_clean), "<li")\r\n      set inner to inner + item_clean\r\n    else\r\n      set inner to inner + "<li>" + web_escape_html(item) + "</li>"\r\n    end\r\n    set i to i + 1\r\n  end\r\n  set f to web_el_raw("ol", inner, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto hr_el\r\n  set f to raw("<hr>")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto br_el\r\n  return raw("<br>")\r\nend\r\n\r\nto inline_icon with name cls\r\n  return raw(web_icon_svg(name, cls))\r\nend\r\n\r\nto icon with name cls\r\n  set svg to web_icon_svg(name, cls)\r\n  set _ to web_emit(svg)\r\n  return raw(svg)\r\nend\r\n\r\nto render_html\r\n  set theme_css to web_theme_css(concat(_web_doc[5], ""))\r\n  set util_css to web_utilities_css()\r\n  set custom_css to concat(_web_doc[7], "")\r\n  set runtime_js to web_browser_runtime_js()\r\n  set state_init_js to ""\r\n  set st_entries to concat(_web_doc[10], "")\r\n  if length(st_entries) > 0\r\n    set state_init_js to "\\nwindow.$sdev.initState({ " + st_entries + " });"\r\n  end\r\n  set custom_js to concat(_web_doc[9], "")\r\n  set desc_meta to ""\r\n  set d_str to concat(_web_doc[3], "")\r\n  if length(d_str) > 0\r\n    set desc_meta to "\\n  <meta name=\\"description\\" content=\\"" + web_escape_attr(d_str) + "\\">"\r\n  end\r\n  set fav_link to ""\r\n  set fav_str to concat(_web_doc[4], "")\r\n  if length(fav_str) > 0\r\n    set fav_link to "\\n  <link rel=\\"icon\\" href=\\"" + web_escape_attr(fav_str) + "\\">"\r\n  end\r\n  set doc to "<!DOCTYPE html>\\n<html lang=\\"" + concat(_web_doc[2], "") + "\\" class=\\"dark\\">\\n<head>\\n  <meta charset=\\"UTF-8\\">\\n  <meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1.0\\">\\n  <title>" + web_escape_html(concat(_web_doc[1], "")) + "</title>" + desc_meta + fav_link + concat(_web_doc[6], "") + "\\n  <style>\\n" + theme_css + "\\n" + util_css + "\\n" + custom_css + "\\n  </style>\\n</head>\\n<body>\\n" + concat(_web_doc[8], "") + "  <script>\\n" + runtime_js + state_init_js + "\\n" + custom_js + "\\n  </script>\\n</body>\\n</html>"\r\n  return concat(doc, "")\r\nend\r\n\r\nto save_html with path\r\n  set html to render_html()\r\n  set _ to write_file(path, html)\r\n  return html\r\nend\r\n\r\nto endpage\r\n  return render_html()\r\nend\r\n';
+    html_default = '# =============================================================================\r\n# SDEV Self-Hosted Web Toolkit: HTML5 & SVG Document Builder (lang/web/html.sdev)\r\n# Authored in 100% pure SDEV \u2014 compiled by the self-hosted SDEV compiler.\r\n# =============================================================================\r\n\r\nuse "lang/stdlib/v2/text.sdev"\r\nuse "lang/web/icons.sdev"\r\nuse "lang/web/themes.sdev"\r\nuse "lang/web/transpiler.sdev"\r\nuse "lang/web/css.sdev"\r\n\r\n# _web_doc slots:\r\n# 0: active ("1" or "0")\r\n# 1: title\r\n# 2: lang\r\n# 3: desc\r\n# 4: favicon\r\n# 5: theme\r\n# 6: head\r\n# 7: css\r\n# 8: body\r\n# 9: js\r\n# 10: state_entries\r\nset _web_doc to mklist(16)\r\nset _web_doc[0] to "0"\r\nset _web_doc[1] to "sdev App"\r\nset _web_doc[2] to "en"\r\nset _web_doc[3] to ""\r\nset _web_doc[4] to "/favicon.png"\r\nset _web_doc[5] to "sdev-dark"\r\nset _web_doc[6] to ""\r\nset _web_doc[7] to ""\r\nset _web_doc[8] to ""\r\nset _web_doc[9] to ""\r\nset _web_doc[10] to ""\r\n\r\nto web_escape_html with s\r\n  set raw_s to concat(s, "")\r\n  if find(raw_s, chr(1)) >= 0\r\n    set out_mix to replace(raw_s, chr(1), "")\r\n    set out_mix to replace(out_mix, chr(2), "")\r\n    return concat(out_mix, "")\r\n  end\r\n  set out to replace(raw_s, "&", "&amp;")\r\n  set out to replace(out, "<", "&lt;")\r\n  set out to replace(out, ">", "&gt;")\r\n  set out to replace(out, "\\"", "&quot;")\r\n  return concat(out, "")\r\nend\r\n\r\nto web_escape_attr with s\r\n  set raw_s to concat(s, "")\r\n  set out to replace(raw_s, "&", "&amp;")\r\n  set out to replace(out, "\\"", "&quot;")\r\n  set out to replace(out, "<", "&lt;")\r\n  set out to replace(out, ">", "&gt;")\r\n  return concat(out, "")\r\nend\r\n\r\nto raw with html_str\r\n  return chr(1) + html_str + chr(2)\r\nend\r\n\r\nto web_tome_get_str with t key fallback\r\n  set ks to keys(t)\r\n  set vs to values(t)\r\n  set n to length(ks)\r\n  set i to 0\r\n  while i < n\r\n    if str_eq(ks[i], key)\r\n      return concat(vs[i], "")\r\n    end\r\n    set i to i + 1\r\n  end\r\n  return concat(fallback, "")\r\nend\r\n\r\nto web_attrs_from_tome with attrs_tome\r\n  set ks to keys(attrs_tome)\r\n  set vs to values(attrs_tome)\r\n  set n to length(ks)\r\n  set out to ""\r\n  set i to 0\r\n  while i < n\r\n    set k to concat(ks[i], "")\r\n    set v to concat(vs[i], "")\r\n    if str_eq(k, "bind")\r\n      set out to out + " data-bind-value=\\"" + web_escape_attr(v) + "\\""\r\n    else\r\n      if str_eq(k, "bind_text")\r\n        set out to out + " data-bind-text=\\"" + web_escape_attr(v) + "\\""\r\n      else\r\n        if str_eq(k, "bind_html")\r\n          set out to out + " data-bind-html=\\"" + web_escape_attr(v) + "\\""\r\n        else\r\n          if str_eq(k, "bind_show")\r\n            set out to out + " data-bind-show=\\"" + web_escape_attr(v) + "\\""\r\n          else\r\n            if str_eq(v, "false") or length(v) is 0\r\n              if text_starts_with(k, "aria-") or text_starts_with(k, "data-")\r\n                set out to out + " " + k + "=\\"" + web_escape_attr(v) + "\\""\r\n              end\r\n            else\r\n              if str_eq(v, "true") and (str_eq(k, "disabled") or str_eq(k, "checked") or str_eq(k, "required") or str_eq(k, "selected") or str_eq(k, "readonly") or str_eq(k, "multiple") or str_eq(k, "open") or str_eq(k, "controls") or str_eq(k, "autoplay") or str_eq(k, "loop") or str_eq(k, "muted"))\r\n                set out to out + " " + k\r\n              else\r\n                set out to out + " " + k + "=\\"" + web_escape_attr(v) + "\\""\r\n              end\r\n            end\r\n          end\r\n        end\r\n      end\r\n    end\r\n    set i to i + 1\r\n  end\r\n  return concat(out, "")\r\nend\r\n\r\nto web_el with tag_name content attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set inner to web_escape_html(content)\r\n  set html to "<" + tag_name + a_str + ">" + inner + "</" + tag_name + ">"\r\n  return raw(html)\r\nend\r\n\r\nto web_el_raw with tag_name inner_html attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set clean_inner to replace(replace(inner_html, chr(1), ""), chr(2), "")\r\n  set html to "<" + tag_name + a_str + ">" + clean_inner + "</" + tag_name + ">"\r\n  return raw(html)\r\nend\r\n\r\nto web_void_el with tag_name attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  return raw("<" + tag_name + a_str + ">")\r\nend\r\n\r\nto web_parse_tag_spec with spec\r\n  set clean to trim(spec)\r\n  set tname to "div"\r\n  set id_val to ""\r\n  set cls_val to ""\r\n  set n to length(clean)\r\n  set i to 0\r\n  set mode to 0\r\n  set cur to ""\r\n  while i <= n\r\n    set c to 0\r\n    if i < n\r\n      set c to ord(clean, i)\r\n    end\r\n    if i is n or c is 46 or c is 35\r\n      if length(cur) > 0\r\n        if mode is 0\r\n          set tname to cur\r\n        else\r\n          if mode is 1\r\n            if length(cls_val) > 0\r\n              set cls_val to cls_val + " " + cur\r\n            else\r\n              set cls_val to cur\r\n            end\r\n          else\r\n            set id_val to cur\r\n          end\r\n        end\r\n      end\r\n      set cur to ""\r\n      if c is 46\r\n        set mode to 1\r\n      end\r\n      if c is 35\r\n        set mode to 2\r\n      end\r\n    else\r\n      set cur to cur + chr(c)\r\n    end\r\n    set i to i + 1\r\n  end\r\n  if length(tname) is 0\r\n    set tname to "div"\r\n  end\r\n  return [tname, id_val, cls_val]\r\nend\r\n\r\nto web_tag_emmet with spec content attrs_tome\r\n  set parsed to web_parse_tag_spec(spec)\r\n  set tname to concat(parsed[0], "")\r\n  set id_val to concat(parsed[1], "")\r\n  set cls_val to concat(parsed[2], "")\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set extra_a to ""\r\n  if length(id_val) > 0\r\n    set extra_a to extra_a + " id=\\"" + web_escape_attr(id_val) + "\\""\r\n  end\r\n  if length(cls_val) > 0\r\n    set extra_a to extra_a + " class=\\"" + web_escape_attr(cls_val) + "\\""\r\n  end\r\n  set inner to web_escape_html(content)\r\n  return raw("<" + tname + extra_a + a_str + ">" + inner + "</" + tname + ">")\r\nend\r\n\r\n# \u2500\u2500 Stateful Document Operations \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\r\n\r\nto page with title_str\r\n  set _web_doc[0] to "1"\r\n  set _web_doc[1] to concat(title_str, "")\r\n  set _web_doc[2] to "en"\r\n  set _web_doc[3] to ""\r\n  set _web_doc[4] to "/favicon.png"\r\n  set _web_doc[5] to "sdev-dark"\r\n  set _web_doc[6] to ""\r\n  set _web_doc[7] to ""\r\n  set _web_doc[8] to ""\r\n  set _web_doc[9] to ""\r\n  set _web_doc[10] to ""\r\n  return 0\r\nend\r\n\r\nto web_meta with desc_str favicon_href\r\n  set _web_doc[3] to concat(desc_str, "")\r\n  if length(favicon_href) > 0\r\n    set _web_doc[4] to concat(favicon_href, "")\r\n  end\r\n  return 0\r\nend\r\n\r\nto theme with theme_name\r\n  set _web_doc[5] to concat(theme_name, "")\r\n  return 0\r\nend\r\n\r\nto web_emit with html_frag\r\n  set clean to replace(replace(html_frag, chr(1), ""), chr(2), "")\r\n  set cur to concat(_web_doc[8], "")\r\n  set _web_doc[8] to cur + clean + "\\n"\r\n  return 0\r\nend\r\n\r\nto raw_html with html_str\r\n  return web_emit(html_str)\r\nend\r\n\r\nto web_add_css with rule_str\r\n  set cur to concat(_web_doc[7], "")\r\n  if length(cur) > 0\r\n    set _web_doc[7] to cur + "\\n" + rule_str\r\n  else\r\n    set _web_doc[7] to concat(rule_str, "")\r\n  end\r\n  return 0\r\nend\r\n\r\nto web_add_js with js_str\r\n  set cur to concat(_web_doc[9], "")\r\n  if length(cur) > 0\r\n    set _web_doc[9] to cur + "\\n" + js_str\r\n  else\r\n    set _web_doc[9] to concat(js_str, "")\r\n  end\r\n  return 0\r\nend\r\n\r\nto raw_css with rule_str\r\n  return web_add_css(rule_str)\r\nend\r\n\r\nto raw_js with js_str\r\n  return web_add_js(js_str)\r\nend\r\n\r\nto style with selector style_tome\r\n  return web_add_css(web_style_rule(selector, style_tome))\r\nend\r\n\r\nto style_nested with parent_sel child_sel style_tome\r\n  return web_add_css(web_nested_rule(parent_sel, child_sel, style_tome))\r\nend\r\n\r\nto media_style with bp selector style_tome\r\n  return web_add_css(web_media_rule(bp, web_style_rule(selector, style_tome)))\r\nend\r\n\r\nto keyframes with name from_tome to_tome\r\n  return web_add_css(web_keyframes_rule(name, from_tome, to_tome))\r\nend\r\n\r\nto css_vars with vars_tome\r\n  return web_add_css(web_css_vars_rule(vars_tome))\r\nend\r\n\r\nto css_var with name fallback\r\n  return web_css_var(name, fallback)\r\nend\r\n\r\nto script_raw with js_code\r\n  return web_add_js(js_code)\r\nend\r\n\r\nto script_sdev with sdev_code\r\n  return web_add_js(sdev_to_js(sdev_code))\r\nend\r\n\r\nto client_fn with name params sdev_body\r\n  return web_add_js(web_client_fn_js(name, params, sdev_body))\r\nend\r\n\r\nto on_ready with sdev_body\r\n  return web_add_js(web_on_ready_js(sdev_body))\r\nend\r\n\r\nto web_state_init with key val_json\r\n  set entry to "\\"" + key + "\\": " + val_json\r\n  set cur to concat(_web_doc[10], "")\r\n  if length(cur) > 0\r\n    set _web_doc[10] to cur + ", " + entry\r\n  else\r\n    set _web_doc[10] to entry\r\n  end\r\n  return 0\r\nend\r\n\r\n# \u2500\u2500 Open / Close Structural Tags \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\r\n\r\nto open_tag with tag_name attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  return web_emit("<" + tag_name + a_str + ">")\r\nend\r\n\r\nto close_tag with tag_name\r\n  return web_emit("</" + tag_name + ">")\r\nend\r\n\r\nto open_main with attrs_tome\r\n  return open_tag("main", attrs_tome)\r\nend\r\nto end_main\r\n  return close_tag("main")\r\nend\r\n\r\nto open_header with attrs_tome\r\n  return open_tag("header", attrs_tome)\r\nend\r\nto end_header\r\n  return close_tag("header")\r\nend\r\n\r\nto open_footer with attrs_tome\r\n  return open_tag("footer", attrs_tome)\r\nend\r\nto end_footer\r\n  return close_tag("footer")\r\nend\r\n\r\nto open_nav with attrs_tome\r\n  return open_tag("nav", attrs_tome)\r\nend\r\nto end_nav\r\n  return close_tag("nav")\r\nend\r\n\r\nto open_section with attrs_tome\r\n  return open_tag("section", attrs_tome)\r\nend\r\nto end_section\r\n  return close_tag("section")\r\nend\r\n\r\nto open_div with attrs_tome\r\n  return open_tag("div", attrs_tome)\r\nend\r\nto end_div\r\n  return close_tag("div")\r\nend\r\n\r\nto open_form with attrs_tome\r\n  return open_tag("form", attrs_tome)\r\nend\r\nto end_form\r\n  return close_tag("form")\r\nend\r\n\r\nto open_ul with attrs_tome\r\n  return open_tag("ul", attrs_tome)\r\nend\r\nto end_ul\r\n  return close_tag("ul")\r\nend\r\n\r\nto open_ol with attrs_tome\r\n  return open_tag("ol", attrs_tome)\r\nend\r\nto end_ol\r\n  return close_tag("ol")\r\nend\r\n\r\nto open_article with attrs_tome\r\n  return open_tag("article", attrs_tome)\r\nend\r\nto end_article\r\n  return close_tag("article")\r\nend\r\n\r\nto open_aside with attrs_tome\r\n  return open_tag("aside", attrs_tome)\r\nend\r\nto end_aside\r\n  return close_tag("aside")\r\nend\r\n\r\n# \u2500\u2500 Element Emitters \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\r\n\r\nto div with content attrs_tome\r\n  set f to web_el("div", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto section with content attrs_tome\r\n  set f to web_el("section", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto header_el with content attrs_tome\r\n  set f to web_el("header", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto footer_el with content attrs_tome\r\n  set f to web_el("footer", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto nav_el with content attrs_tome\r\n  set f to web_el("nav", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto article with content attrs_tome\r\n  set f to web_el("article", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto aside with content attrs_tome\r\n  set f to web_el("aside", content, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h1 with text attrs_tome\r\n  set f to web_el("h1", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h2 with text attrs_tome\r\n  set f to web_el("h2", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h3 with text attrs_tome\r\n  set f to web_el("h3", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h4 with text attrs_tome\r\n  set f to web_el("h4", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h5 with text attrs_tome\r\n  set f to web_el("h5", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto h6 with text attrs_tome\r\n  set f to web_el("h6", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto p with text attrs_tome\r\n  set f to web_el("p", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto span with text attrs_tome\r\n  set f to web_el("span", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto small with text attrs_tome\r\n  set f to web_el("small", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto strong with text attrs_tome\r\n  set f to web_el("strong", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto em with text attrs_tome\r\n  set f to web_el("em", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto code_el with text attrs_tome\r\n  set f to web_el("code", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto pre_el with text attrs_tome\r\n  set f to web_el("pre", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto a_html with text href attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set inner to web_escape_html(text)\r\n  return raw("<a href=\\"" + web_escape_attr(href) + "\\"" + a_str + ">" + inner + "</a>")\r\nend\r\n\r\nto a_link with text href attrs_tome\r\n  set f to a_html(text, href, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto btn_html with text attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set inner to web_escape_html(text)\r\n  return raw("<button type=\\"button\\"" + a_str + ">" + inner + "</button>")\r\nend\r\n\r\nto btn with text attrs_tome\r\n  set f to btn_html(text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto img_el with src alt attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set f to raw("<img src=\\"" + web_escape_attr(src) + "\\" alt=\\"" + web_escape_attr(alt) + "\\"" + a_str + ">")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto input_el with input_type placeholder attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set ph to ""\r\n  if length(placeholder) > 0\r\n    set ph to " placeholder=\\"" + web_escape_attr(placeholder) + "\\""\r\n  end\r\n  set f to raw("<input type=\\"" + web_escape_attr(input_type) + "\\"" + ph + a_str + ">")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto textarea_el with placeholder attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set ph to ""\r\n  if length(placeholder) > 0\r\n    set ph to " placeholder=\\"" + web_escape_attr(placeholder) + "\\""\r\n  end\r\n  set f to raw("<textarea" + ph + a_str + "></textarea>")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto label_el with text for_id attrs_tome\r\n  set a_str to web_attrs_from_tome(attrs_tome)\r\n  set fa to ""\r\n  if length(for_id) > 0\r\n    set fa to " for=\\"" + web_escape_attr(for_id) + "\\""\r\n  end\r\n  set f to raw("<label" + fa + a_str + ">" + web_escape_html(text) + "</label>")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto option_el with text val selected_flag\r\n  set sel to ""\r\n  if selected_flag is 1\r\n    set sel to " selected"\r\n  end\r\n  set f to raw("<option value=\\"" + web_escape_attr(val) + "\\"" + sel + ">" + web_escape_html(text) + "</option>")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto li_html with text attrs_tome\r\n  return web_el("li", text, attrs_tome)\r\nend\r\n\r\nto li_el with text attrs_tome\r\n  set f to web_el("li", text, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto ul_list with items_list attrs_tome\r\n  set n to length(items_list)\r\n  set inner to ""\r\n  set i to 0\r\n  while i < n\r\n    set item to concat(items_list[i], "")\r\n    set item_clean to replace(replace(item, chr(1), ""), chr(2), "")\r\n    if text_starts_with(trim(item_clean), "<li")\r\n      set inner to inner + item_clean\r\n    else\r\n      set inner to inner + "<li>" + web_escape_html(item) + "</li>"\r\n    end\r\n    set i to i + 1\r\n  end\r\n  set f to web_el_raw("ul", inner, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto ol_list with items_list attrs_tome\r\n  set n to length(items_list)\r\n  set inner to ""\r\n  set i to 0\r\n  while i < n\r\n    set item to concat(items_list[i], "")\r\n    set item_clean to replace(replace(item, chr(1), ""), chr(2), "")\r\n    if text_starts_with(trim(item_clean), "<li")\r\n      set inner to inner + item_clean\r\n    else\r\n      set inner to inner + "<li>" + web_escape_html(item) + "</li>"\r\n    end\r\n    set i to i + 1\r\n  end\r\n  set f to web_el_raw("ol", inner, attrs_tome)\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto hr_el\r\n  set f to raw("<hr>")\r\n  set _ to web_emit(f)\r\n  return f\r\nend\r\n\r\nto br_el\r\n  return raw("<br>")\r\nend\r\n\r\nto inline_icon with name cls\r\n  return raw(web_icon_svg(name, cls))\r\nend\r\n\r\nto icon with name cls\r\n  set svg to web_icon_svg(name, cls)\r\n  set _ to web_emit(svg)\r\n  return raw(svg)\r\nend\r\n\r\nto render_html\r\n  set theme_css to web_theme_css(concat(_web_doc[5], ""))\r\n  set util_css to web_utilities_css()\r\n  set custom_css to concat(_web_doc[7], "")\r\n  set runtime_js to web_browser_runtime_js()\r\n  set state_init_js to ""\r\n  set st_entries to concat(_web_doc[10], "")\r\n  if length(st_entries) > 0\r\n    set state_init_js to "\\nwindow.$sdev.initState({ " + st_entries + " });"\r\n  end\r\n  set custom_js to concat(_web_doc[9], "")\r\n  set desc_meta to ""\r\n  set d_str to concat(_web_doc[3], "")\r\n  if length(d_str) > 0\r\n    set desc_meta to "\\n  <meta name=\\"description\\" content=\\"" + web_escape_attr(d_str) + "\\">"\r\n  end\r\n  set fav_link to ""\r\n  set fav_str to concat(_web_doc[4], "")\r\n  if length(fav_str) > 0\r\n    set fav_link to "\\n  <link rel=\\"icon\\" href=\\"" + web_escape_attr(fav_str) + "\\">"\r\n  end\r\n  set doc to "<!DOCTYPE html>\\n<html lang=\\"" + concat(_web_doc[2], "") + "\\" class=\\"dark\\">\\n<head>\\n  <meta charset=\\"UTF-8\\">\\n  <meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1.0\\">\\n  <title>" + web_escape_html(concat(_web_doc[1], "")) + "</title>" + desc_meta + fav_link + concat(_web_doc[6], "") + "\\n  <style>\\n" + theme_css + "\\n" + util_css + "\\n" + custom_css + "\\n  </style>\\n</head>\\n<body>\\n" + concat(_web_doc[8], "") + "  <script>\\n" + runtime_js + state_init_js + "\\n" + custom_js + "\\n  </script>\\n</body>\\n</html>"\r\n  return concat(doc, "")\r\nend\r\n\r\nto save_html with path\r\n  set html to render_html()\r\n  set _ to write_file(path, html)\r\n  return html\r\nend\r\n\r\nto endpage\r\n  set full_doc to render_html()\r\n  set _ to write_file("sdev:web:html", full_doc)\r\n  return full_doc\r\nend\r\n';
   }
 });
 
@@ -20242,6 +20242,7 @@ ${cssRuleFromDict(sel, dict)}
   return builtins;
 }
 function renderWebDocument(state) {
+  if (state.rawDocument) return state.rawDocument;
   const body = stripSafeMarkers(state.stack[0]?.join("") ?? "");
   const customCss = state.css.join("\n\n");
   const customJs = state.js.join("\n\n");
@@ -23551,7 +23552,7 @@ var init_boards = __esm({
 var graphics_default;
 var init_graphics = __esm({
   "raw:C:\\Users\\User\\Documents\\sdev-web-anti\\sdev-web\\lang\\stdlib\\v2\\graphics.sdev"() {
-    graphics_default = '# =============================================================================\r\n# SDEV Standard Library: 2D Canvas Graphics Engine (lang/stdlib/v2/graphics.sdev)\r\n# Authored in 100% pure SDEV \u2014 compiled by the self-hosted SDEV compiler.\r\n# =============================================================================\r\n\r\nuse "lang/stdlib/v2/text.sdev"\r\n\r\n# Global graphics state list:\r\n# 0: width (int)\r\n# 1: height (int)\r\n# 2: bg_color (str)\r\n# 3: fill_color (str)\r\n# 4: stroke_color (str)\r\n# 5: line_width (int)\r\n# 6: font_spec (str)\r\n# 7: has_fill (int 1/0)\r\n# 8: has_stroke (int 1/0)\r\n# 9: cmd_count (int)\r\n# 10: svg_defs (str)\r\n# 11: svg_body (str)\r\nset _gfx to mklist(16)\r\nset _gfx[0] to 400\r\nset _gfx[1] to 400\r\nset _gfx[2] to "#090d16"\r\nset _gfx[3] to "#38bdf8"\r\nset _gfx[4] to "#e2e8f0"\r\nset _gfx[5] to 2\r\nset _gfx[6] to "14px JetBrains Mono, monospace"\r\nset _gfx[7] to 1\r\nset _gfx[8] to 1\r\nset _gfx[9] to 0\r\nset _gfx[10] to ""\r\nset _gfx[11] to ""\r\n\r\nto canvas_create with w h\r\n  set _gfx[0] to w\r\n  set _gfx[1] to h\r\n  set _gfx[2] to "#090d16"\r\n  set _gfx[3] to "#38bdf8"\r\n  set _gfx[4] to "#e2e8f0"\r\n  set _gfx[5] to 2\r\n  set _gfx[6] to "14px JetBrains Mono, monospace"\r\n  set _gfx[7] to 1\r\n  set _gfx[8] to 1\r\n  set _gfx[9] to 0\r\n  set _gfx[10] to ""\r\n  set _gfx[11] to ""\r\n  return _gfx\r\nend\r\n\r\nto gfx_emit with frag\r\n  set cur to concat(_gfx[11], "")\r\n  set _gfx[11] to cur + frag + "\\n"\r\n  set _gfx[9] to _gfx[9] + 1\r\n  return 0\r\nend\r\n\r\nto gfx_clear\r\n  set _gfx[9] to 0\r\n  set _gfx[11] to ""\r\n  return 0\r\nend\r\n\r\nto gfx_background with color_str\r\n  set _gfx[2] to concat(color_str, "")\r\n  set w to str(_gfx[0])\r\n  set h to str(_gfx[1])\r\n  return gfx_emit("<rect x=\\"0\\" y=\\"0\\" width=\\"" + w + "\\" height=\\"" + h + "\\" fill=\\"" + concat(color_str, "") + "\\"/>")\r\nend\r\n\r\nto gfx_fill with color_str\r\n  set _gfx[3] to concat(color_str, "")\r\n  set _gfx[7] to 1\r\n  return 0\r\nend\r\n\r\nto gfx_no_fill\r\n  set _gfx[7] to 0\r\n  return 0\r\nend\r\n\r\nto gfx_stroke with color_str\r\n  set _gfx[4] to concat(color_str, "")\r\n  set _gfx[8] to 1\r\n  return 0\r\nend\r\n\r\nto gfx_no_stroke\r\n  set _gfx[8] to 0\r\n  return 0\r\nend\r\n\r\nto gfx_line_width with w\r\n  set _gfx[5] to w\r\n  return 0\r\nend\r\n\r\nto gfx_font with font_str\r\n  set _gfx[6] to concat(font_str, "")\r\n  return 0\r\nend\r\n\r\nto gfx_paint_attrs\r\n  set f to "none"\r\n  if _gfx[7] is 1\r\n    set f to concat(_gfx[3], "")\r\n  end\r\n  set s to "none"\r\n  if _gfx[8] is 1\r\n    set s to concat(_gfx[4], "")\r\n  end\r\n  set out to " fill=\\"" + f + "\\" stroke=\\"" + s + "\\" stroke-width=\\"" + str(_gfx[5]) + "\\""\r\n  return concat(out, "")\r\nend\r\n\r\nto gfx_rect with x y w h radius\r\n  set rx_attr to ""\r\n  if radius > 0\r\n    set rx_attr to " rx=\\"" + str(radius) + "\\""\r\n  end\r\n  return gfx_emit("<rect x=\\"" + str(x) + "\\" y=\\"" + str(y) + "\\" width=\\"" + str(w) + "\\" height=\\"" + str(h) + "\\"" + rx_attr + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_circle with cx cy r\r\n  return gfx_emit("<circle cx=\\"" + str(cx) + "\\" cy=\\"" + str(cy) + "\\" r=\\"" + str(r) + "\\"" + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_ellipse with cx cy rx ry\r\n  return gfx_emit("<ellipse cx=\\"" + str(cx) + "\\" cy=\\"" + str(cy) + "\\" rx=\\"" + str(rx) + "\\" ry=\\"" + str(ry) + "\\"" + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_line with x1 y1 x2 y2\r\n  set s to concat(_gfx[4], "")\r\n  return gfx_emit("<line x1=\\"" + str(x1) + "\\" y1=\\"" + str(y1) + "\\" x2=\\"" + str(x2) + "\\" y2=\\"" + str(y2) + "\\" stroke=\\"" + s + "\\" stroke-width=\\"" + str(_gfx[5]) + "\\" stroke-linecap=\\"round\\"/>")\r\nend\r\n\r\nto gfx_triangle with x1 y1 x2 y2 x3 y3\r\n  set pts to str(x1) + "," + str(y1) + " " + str(x2) + "," + str(y2) + " " + str(x3) + "," + str(y3)\r\n  return gfx_emit("<polygon points=\\"" + pts + "\\"" + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_polygon with points_str\r\n  return gfx_emit("<polygon points=\\"" + concat(points_str, "") + "\\"" + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_text with txt x y\r\n  set f to concat(_gfx[3], "")\r\n  set fn_spec to concat(_gfx[6], "")\r\n  return gfx_emit("<text x=\\"" + str(x) + "\\" y=\\"" + str(y) + "\\" fill=\\"" + f + "\\" style=\\"font: " + fn_spec + ";\\">" + concat(txt, "") + "</text>")\r\nend\r\n\r\nto gfx_linear_gradient with grad_id x1 y1 x2 y2 c1 c2\r\n  set def to "<linearGradient id=\\"" + concat(grad_id, "") + "\\" x1=\\"" + str(x1) + "%\\" y1=\\"" + str(y1) + "%\\" x2=\\"" + str(x2) + "%\\" y2=\\"" + str(y2) + "%\\"><stop offset=\\"0%\\" stop-color=\\"" + concat(c1, "") + "\\"/><stop offset=\\"100%\\" stop-color=\\"" + concat(c2, "") + "\\"/></linearGradient>"\r\n  set cur to concat(_gfx[10], "")\r\n  set _gfx[10] to cur + def\r\n  set _gfx[3] to "url(#" + concat(grad_id, "") + ")"\r\n  set _gfx[7] to 1\r\n  return 0\r\nend\r\n\r\nto gfx_push_transform with transform_str\r\n  return gfx_emit("<g transform=\\"" + concat(transform_str, "") + "\\">")\r\nend\r\n\r\nto gfx_pop_transform\r\n  return gfx_emit("</g>")\r\nend\r\n\r\nto gfx_translate with dx dy\r\n  return gfx_push_transform("translate(" + str(dx) + "," + str(dy) + ")")\r\nend\r\n\r\nto gfx_rotate with deg\r\n  return gfx_push_transform("rotate(" + str(deg) + ")")\r\nend\r\n\r\nto gfx_scale with sx sy\r\n  return gfx_push_transform("scale(" + str(sx) + "," + str(sy) + ")")\r\nend\r\n\r\nto gfx_cmd_count\r\n  return _gfx[9]\r\nend\r\n\r\nto gfx_to_svg\r\n  set w to str(_gfx[0])\r\n  set h to str(_gfx[1])\r\n  set defs_str to concat(_gfx[10], "")\r\n  set defs_block to ""\r\n  if length(defs_str) > 0\r\n    set defs_block to "<defs>" + defs_str + "</defs>\\n"\r\n  end\r\n  set svg to "<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"" + w + "\\" height=\\"" + h + "\\" viewBox=\\"0 0 " + w + " " + h + "\\">\\n" + defs_block + concat(_gfx[11], "") + "</svg>"\r\n  return concat(svg, "")\r\nend\r\n\r\n\r\nto gfx_hue_css with h s l\r\n  return "hsl(" + str(h) + ", " + str(s) + "%, " + str(l) + "%)"\r\nend\r\n\r\nto gfx_rgb_css with r g b\r\n  return "rgb(" + str(r) + ", " + str(g) + ", " + str(b) + ")"\r\nend\r\n\r\nto gfx_rgba_css with r g b a\r\n  return "rgba(" + str(r) + ", " + str(g) + ", " + str(b) + ", " + str(a) + ")"\r\nend\r\n\r\nto gfx_hsla_css with h s l a\r\n  return "hsla(" + str(h) + ", " + str(s) + "%, " + str(l) + "%, " + str(a) + ")"\r\nend\r\n\r\nto gfx_radians with deg\r\n  return (deg * 3.141592653589793) / 180.0\r\nend\r\n\r\nto gfx_degrees with rad\r\n  return (rad * 180.0) / 3.141592653589793\r\nend\r\n\r\nto gfx_lerp with a b t\r\n  return a + ((b - a) * t)\r\nend\r\n\r\nto gfx_map_range with val in_min in_max out_min out_max\r\n  return out_min + ((out_max - out_min) * ((val - in_min) / (in_max - in_min)))\r\nend\r\n\r\nto gfx_constrain with val lo hi\r\n  if val < lo\r\n    return lo\r\n  end\r\n  if val > hi\r\n    return hi\r\n  end\r\n  return val\r\nend\r\n\r\nto gfx_dist with x1 y1 x2 y2\r\n  set dx to x2 - x1\r\n  set dy to y2 - y1\r\n  return fsqrt((dx * dx) + (dy * dy))\r\nend\r\n\r\nto gfx_sprite_collides with ax ay aw ah bx by bw bh\r\n  if ax < (bx + bw)\r\n    if (ax + aw) > bx\r\n      if ay < (by + bh)\r\n        if (ay + ah) > by\r\n          return 1\r\n        end\r\n      end\r\n    end\r\n  end\r\n  return 0\r\nend\r\n';
+    graphics_default = '# =============================================================================\r\n# SDEV Standard Library: 2D Canvas Graphics Engine (lang/stdlib/v2/graphics.sdev)\r\n# Authored in 100% pure SDEV \u2014 compiled by the self-hosted SDEV compiler.\r\n# =============================================================================\r\n\r\nuse "lang/stdlib/v2/text.sdev"\r\n\r\n# Global graphics state list:\r\n# 0: width (int)\r\n# 1: height (int)\r\n# 2: bg_color (str)\r\n# 3: fill_color (str)\r\n# 4: stroke_color (str)\r\n# 5: line_width (int)\r\n# 6: font_spec (str)\r\n# 7: has_fill (int 1/0)\r\n# 8: has_stroke (int 1/0)\r\n# 9: cmd_count (int)\r\n# 10: svg_defs (str)\r\n# 11: svg_body (str)\r\nset _gfx to mklist(16)\r\nset _gfx[0] to 400\r\nset _gfx[1] to 400\r\nset _gfx[2] to "#090d16"\r\nset _gfx[3] to "#38bdf8"\r\nset _gfx[4] to "#e2e8f0"\r\nset _gfx[5] to 2\r\nset _gfx[6] to "14px JetBrains Mono, monospace"\r\nset _gfx[7] to 1\r\nset _gfx[8] to 1\r\nset _gfx[9] to 0\r\nset _gfx[10] to ""\r\nset _gfx[11] to ""\r\n\r\nto canvas_create with w h\r\n  set _gfx[0] to w\r\n  set _gfx[1] to h\r\n  set _gfx[2] to "#090d16"\r\n  set _gfx[3] to "#38bdf8"\r\n  set _gfx[4] to "#e2e8f0"\r\n  set _gfx[5] to 2\r\n  set _gfx[6] to "14px JetBrains Mono, monospace"\r\n  set _gfx[7] to 1\r\n  set _gfx[8] to 1\r\n  set _gfx[9] to 0\r\n  set _gfx[10] to ""\r\n  set _gfx[11] to ""\r\n  return _gfx\r\nend\r\n\r\nto gfx_emit with frag\r\n  set cur to concat(_gfx[11], "")\r\n  set _gfx[11] to cur + frag + "\\n"\r\n  set _gfx[9] to _gfx[9] + 1\r\n  return 0\r\nend\r\n\r\nto gfx_clear\r\n  set _gfx[9] to 0\r\n  set _gfx[11] to ""\r\n  return 0\r\nend\r\n\r\nto gfx_background with color_str\r\n  set _gfx[2] to concat(color_str, "")\r\n  set w to str(_gfx[0])\r\n  set h to str(_gfx[1])\r\n  return gfx_emit("<rect x=\\"0\\" y=\\"0\\" width=\\"" + w + "\\" height=\\"" + h + "\\" fill=\\"" + concat(color_str, "") + "\\"/>")\r\nend\r\n\r\nto gfx_fill with color_str\r\n  set _gfx[3] to concat(color_str, "")\r\n  set _gfx[7] to 1\r\n  return 0\r\nend\r\n\r\nto gfx_no_fill\r\n  set _gfx[7] to 0\r\n  return 0\r\nend\r\n\r\nto gfx_stroke with color_str\r\n  set _gfx[4] to concat(color_str, "")\r\n  set _gfx[8] to 1\r\n  return 0\r\nend\r\n\r\nto gfx_no_stroke\r\n  set _gfx[8] to 0\r\n  return 0\r\nend\r\n\r\nto gfx_line_width with w\r\n  set _gfx[5] to w\r\n  return 0\r\nend\r\n\r\nto gfx_font with font_str\r\n  set _gfx[6] to concat(font_str, "")\r\n  return 0\r\nend\r\n\r\nto gfx_paint_attrs\r\n  set f to "none"\r\n  if _gfx[7] is 1\r\n    set f to concat(_gfx[3], "")\r\n  end\r\n  set s to "none"\r\n  if _gfx[8] is 1\r\n    set s to concat(_gfx[4], "")\r\n  end\r\n  set out to " fill=\\"" + f + "\\" stroke=\\"" + s + "\\" stroke-width=\\"" + str(_gfx[5]) + "\\""\r\n  return concat(out, "")\r\nend\r\n\r\nto gfx_rect with x y w h radius\r\n  set rx_attr to ""\r\n  if radius > 0\r\n    set rx_attr to " rx=\\"" + str(radius) + "\\""\r\n  end\r\n  return gfx_emit("<rect x=\\"" + str(x) + "\\" y=\\"" + str(y) + "\\" width=\\"" + str(w) + "\\" height=\\"" + str(h) + "\\"" + rx_attr + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_circle with cx cy r\r\n  return gfx_emit("<circle cx=\\"" + str(cx) + "\\" cy=\\"" + str(cy) + "\\" r=\\"" + str(r) + "\\"" + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_ellipse with cx cy rx ry\r\n  return gfx_emit("<ellipse cx=\\"" + str(cx) + "\\" cy=\\"" + str(cy) + "\\" rx=\\"" + str(rx) + "\\" ry=\\"" + str(ry) + "\\"" + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_line with x1 y1 x2 y2\r\n  set s to concat(_gfx[4], "")\r\n  return gfx_emit("<line x1=\\"" + str(x1) + "\\" y1=\\"" + str(y1) + "\\" x2=\\"" + str(x2) + "\\" y2=\\"" + str(y2) + "\\" stroke=\\"" + s + "\\" stroke-width=\\"" + str(_gfx[5]) + "\\" stroke-linecap=\\"round\\"/>")\r\nend\r\n\r\nto gfx_triangle with x1 y1 x2 y2 x3 y3\r\n  set pts to str(x1) + "," + str(y1) + " " + str(x2) + "," + str(y2) + " " + str(x3) + "," + str(y3)\r\n  return gfx_emit("<polygon points=\\"" + pts + "\\"" + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_polygon with points_str\r\n  return gfx_emit("<polygon points=\\"" + concat(points_str, "") + "\\"" + gfx_paint_attrs() + "/>")\r\nend\r\n\r\nto gfx_text with txt x y\r\n  set f to concat(_gfx[3], "")\r\n  set fn_spec to concat(_gfx[6], "")\r\n  return gfx_emit("<text x=\\"" + str(x) + "\\" y=\\"" + str(y) + "\\" fill=\\"" + f + "\\" style=\\"font: " + fn_spec + ";\\">" + concat(txt, "") + "</text>")\r\nend\r\n\r\nto gfx_linear_gradient with grad_id x1 y1 x2 y2 c1 c2\r\n  set grad_def to "<linearGradient id=\\"" + concat(grad_id, "") + "\\" x1=\\"" + str(x1) + "%\\" y1=\\"" + str(y1) + "%\\" x2=\\"" + str(x2) + "%\\" y2=\\"" + str(y2) + "%\\"><stop offset=\\"0%\\" stop-color=\\"" + concat(c1, "") + "\\"/><stop offset=\\"100%\\" stop-color=\\"" + concat(c2, "") + "\\"/></linearGradient>"\r\n  set cur to concat(_gfx[10], "")\r\n  set _gfx[10] to cur + grad_def\r\n  set _gfx[3] to "url(#" + concat(grad_id, "") + ")"\r\n  set _gfx[7] to 1\r\n  return 0\r\nend\r\n\r\nto gfx_push_transform with transform_str\r\n  return gfx_emit("<g transform=\\"" + concat(transform_str, "") + "\\">")\r\nend\r\n\r\nto gfx_pop_transform\r\n  return gfx_emit("</g>")\r\nend\r\n\r\nto gfx_translate with dx dy\r\n  return gfx_push_transform("translate(" + str(dx) + "," + str(dy) + ")")\r\nend\r\n\r\nto gfx_rotate with deg\r\n  return gfx_push_transform("rotate(" + str(deg) + ")")\r\nend\r\n\r\nto gfx_scale with sx sy\r\n  return gfx_push_transform("scale(" + str(sx) + "," + str(sy) + ")")\r\nend\r\n\r\nto gfx_cmd_count\r\n  return _gfx[9]\r\nend\r\n\r\nto gfx_to_svg\r\n  set w to str(_gfx[0])\r\n  set h to str(_gfx[1])\r\n  set defs_str to concat(_gfx[10], "")\r\n  set defs_block to ""\r\n  if length(defs_str) > 0\r\n    set defs_block to "<defs>" + defs_str + "</defs>\\n"\r\n  end\r\n  set svg to "<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"" + w + "\\" height=\\"" + h + "\\" viewBox=\\"0 0 " + w + " " + h + "\\">\\n" + defs_block + concat(_gfx[11], "") + "</svg>"\r\n  return concat(svg, "")\r\nend\r\n\r\n\r\nto gfx_hue_css with h s l\r\n  return "hsl(" + str(h) + ", " + str(s) + "%, " + str(l) + "%)"\r\nend\r\n\r\nto gfx_rgb_css with r g b\r\n  return "rgb(" + str(r) + ", " + str(g) + ", " + str(b) + ")"\r\nend\r\n\r\nto gfx_rgba_css with r g b a\r\n  return "rgba(" + str(r) + ", " + str(g) + ", " + str(b) + ", " + str(a) + ")"\r\nend\r\n\r\nto gfx_hsla_css with h s l a\r\n  return "hsla(" + str(h) + ", " + str(s) + "%, " + str(l) + "%, " + str(a) + ")"\r\nend\r\n\r\nto gfx_radians with deg\r\n  return (deg * 3.141592653589793) / 180.0\r\nend\r\n\r\nto gfx_degrees with rad\r\n  return (rad * 180.0) / 3.141592653589793\r\nend\r\n\r\nto gfx_lerp with a b t\r\n  return a + ((b - a) * t)\r\nend\r\n\r\nto gfx_map_range with val in_min in_max out_min out_max\r\n  return out_min + ((out_max - out_min) * ((val - in_min) / (in_max - in_min)))\r\nend\r\n\r\nto gfx_constrain with val lo hi\r\n  if val < lo\r\n    return lo\r\n  end\r\n  if val > hi\r\n    return hi\r\n  end\r\n  return val\r\nend\r\n\r\nto gfx_dist with x1 y1 x2 y2\r\n  set dx to x2 - x1\r\n  set dy to y2 - y1\r\n  return fsqrt((dx * dx) + (dy * dy))\r\nend\r\n\r\nto gfx_sprite_collides with ax ay aw ah bx by bw bh\r\n  if ax < (bx + bw)\r\n    if (ax + aw) > bx\r\n      if ay < (by + bh)\r\n        if (ay + ah) > by\r\n          return 1\r\n        end\r\n      end\r\n    end\r\n  end\r\n  return 0\r\nend\r\n';
   }
 });
 
@@ -24295,7 +24296,7 @@ function builtinNames() {
   if (!builtinCache) {
     try {
       builtinCache = new Set(runtimeNames());
-      for (const n of ["window", "endwindow", "row", "endrow", "column", "endcolumn", "group", "endgroup", "tabs", "endtabs", "tab", "endtab", "heading", "label", "paragraph", "image", "divider", "spacer", "progress", "button", "textarea", "checkbox", "slider", "select", "table", "menu", "endmenu", "menuitem", "uiget", "uiset", "show", "alert"]) builtinCache.add(n);
+      for (const n of ["window", "endwindow", "row", "endrow", "column", "endcolumn", "group", "endgroup", "tabs", "endtabs", "tab", "endtab", "heading", "label", "paragraph", "image", "divider", "spacer", "progress", "button", "textarea", "checkbox", "slider", "select", "table", "menu", "endmenu", "menuitem", "uiget", "uiset", "ui_get", "ui_set", "show", "alert"]) builtinCache.add(n);
       try {
         const gfx = createGraphicsBuiltins(
           () => {
@@ -39113,8 +39114,33 @@ __export(wasm_runtime_exports, {
   WasmSubsetError: () => WasmSubsetError,
   runWasm: () => runWasm,
   seedVersion: () => seedVersion,
+  webStateFromRawDocument: () => webStateFromRawDocument,
   withStdlib: () => withStdlib
 });
+function webStateFromRawDocument(doc) {
+  const titleMatch = doc.match(/<title>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? titleMatch[1].trim() : "sdev Web App";
+  const styleBlocks = Array.from(doc.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)).map((m2) => m2[1].trim()).filter(Boolean);
+  const scriptBlocks = Array.from(doc.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)).map((m2) => m2[1].trim()).filter(Boolean);
+  const bodyMatch = doc.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  const bodyWithoutScripts = (bodyMatch ? bodyMatch[1] : doc).replace(/<script[\s\S]*?<\/script>/gi, "").trim();
+  return {
+    title,
+    lang: "en",
+    dir: "ltr",
+    htmlAttrs: {},
+    bodyAttrs: {},
+    head: [],
+    stack: [[bodyWithoutScripts]],
+    css: styleBlocks,
+    js: scriptBlocks,
+    moduleJs: [],
+    theme: "sdev-dark",
+    includeUtilities: true,
+    rawDocument: doc,
+    produced: true
+  };
+}
 async function withStdlib(source, modules) {
   if (Object.keys(STDLIB).length === 0) return modules ?? null;
   const out = { ...modules ?? {} };
@@ -39161,6 +39187,7 @@ async function loadSeed() {
 }
 async function runWasm(source, modules, options = {}) {
   const output = [];
+  let webHtml = null;
   const lang = options.sourceLanguage ?? "auto";
   if (!options.dialect && lang !== "English" && lang !== null) {
     const opts = { target: "v2", dialect: null };
@@ -39244,6 +39271,11 @@ async function runWasm(source, modules, options = {}) {
       host_write_file: (pPtr, pLen, dPtr, dLen) => {
         const path = decoder2.decode(readSliceFromMemory(mem, pPtr, pLen));
         const data = readSliceFromMemory(mem, dPtr, dLen).slice();
+        if (path === "sdev:web:html") {
+          webHtml = decoder2.decode(data);
+          return 0;
+        }
+        if (path.startsWith("sdev:web:")) return 0;
         return writeVfs(path, data) ? 0 : -1;
       },
       // Networking in the browser is best-effort and gated on CORS. Fetch is
@@ -39268,9 +39300,15 @@ async function runWasm(source, modules, options = {}) {
   exports.set_prog_len(program.bytecode.length);
   try {
     exports.run();
-    return { success: true, output, error: null };
+    return {
+      success: true,
+      output,
+      error: null,
+      webHtml,
+      webState: webHtml ? webStateFromRawDocument(webHtml) : null
+    };
   } catch (e) {
-    return { success: false, output, error: e instanceof Error ? e.message : String(e) };
+    return { success: false, output, error: e instanceof Error ? e.message : String(e), webHtml: null, webState: null };
   }
 }
 async function seedVersion() {
@@ -39293,7 +39331,15 @@ var init_wasm_runtime = __esm({
     };
     STDLIB = {};
     try {
-      STDLIB = import.meta.glob("/lang/stdlib/**/*.sdev", { query: "?raw", import: "default" });
+      STDLIB = import.meta.glob(
+        [
+          "/lang/stdlib/**/*.sdev",
+          "/lang/web/*.sdev",
+          "/lang/compiler/typecheck.sdev",
+          "/lang/runtime/interpreter.sdev"
+        ],
+        { query: "?raw", import: "default" }
+      );
     } catch {
     }
     USE_RE = /^[ \t]*use "([^"]+)"[ \t]*$/gm;
@@ -42135,6 +42181,23 @@ var GROUP_LABELS = {
 };
 
 // src/lang/dialect/spec.ts
+var CORE_DIALECT_FEATURES = [
+  { id: "pipes", label: "Pipes (|>)", kind: "core", summary: "Pipeline operator chaining (x |> f |> g)." },
+  { id: "lambdas", label: "Lambdas & Closures", kind: "core", summary: "Inline make/capture/ref/call lambda expressions." },
+  { id: "classes", label: "Kinds & Classes", kind: "core", summary: "kind, has, does, new, extends, and super OOP constructs." },
+  { id: "canvas", label: "2D Canvas & Graphics", kind: "core", summary: "Drawing builtins such as canvas(), rect(), circle(), and turtle()." },
+  { id: "tomes", label: "Tomes (Dictionaries)", kind: "core", summary: "Dictionary literals { k: v } and keys/values/entries helpers." },
+  { id: "async", label: "Async & Timers", kind: "core", summary: "async, await, emit, and sleep_ms concurrency/timing forms." },
+  { id: "systems", label: "Systems & Causal Primitives", kind: "core", summary: "Low-level bits_*, mem_*, and oce_* arena/causal primitives." }
+];
+var OPTIONAL_DIALECT_FEATURES = [
+  { id: "operator-overloading", label: "Operator Overloading", kind: "extension", summary: "Allows custom infix operators to overload symbolic forms." },
+  { id: "pattern-guards", label: "Pattern Guards", kind: "extension", summary: "Enables when guards inside structural match arms." },
+  { id: "infix-macros", label: "Infix Macros", kind: "extension", summary: "Deterministic rewrite rules for custom infix operator chains." },
+  { id: "unit-suffixes", label: "Numeric Unit Suffixes", kind: "extension", summary: "Allows deterministic unit suffixes on numbers (e.g. 10ms, 5px)." }
+];
+var KNOWN_CORE_FEATURE_IDS = new Set(CORE_DIALECT_FEATURES.map((f2) => f2.id));
+var KNOWN_OPTIONAL_FEATURE_IDS = new Set(OPTIONAL_DIALECT_FEATURES.map((f2) => f2.id));
 var DEFAULT_STYLE = {
   blockStyle: "word",
   commentMarker: "#",
@@ -42160,7 +42223,15 @@ function emptyDialect(partial = {}) {
     constructs: { functions: [], operators: [] }
   };
 }
+function mergeUniqueLists(a, b) {
+  const combined = Array.from(new Set([...a ?? [], ...b ?? []].map((s) => s.trim()).filter(Boolean)));
+  return combined.length > 0 ? combined : void 0;
+}
 function inherit(base, child) {
+  const disabledFeatures = mergeUniqueLists(base.disabledFeatures, child.disabledFeatures);
+  const enabledFeatures = mergeUniqueLists(base.enabledFeatures, child.enabledFeatures);
+  const attachedExtensions = mergeUniqueLists(base.attachedExtensions, child.attachedExtensions);
+  const attachedLibraries = mergeUniqueLists(base.attachedLibraries, child.attachedLibraries);
   return {
     ...child,
     names: { ...base.names, ...child.names },
@@ -42169,7 +42240,11 @@ function inherit(base, child) {
     constructs: {
       functions: [...base.constructs.functions, ...child.constructs.functions],
       operators: [...base.constructs.operators, ...child.constructs.operators]
-    }
+    },
+    ...disabledFeatures ? { disabledFeatures } : {},
+    ...enabledFeatures ? { enabledFeatures } : {},
+    ...attachedExtensions ? { attachedExtensions } : {},
+    ...attachedLibraries ? { attachedLibraries } : {}
   };
 }
 var WORD_RE = /^[\p{L}\p{N}_][\p{L}\p{N}_]*$/u;
@@ -42249,14 +42324,59 @@ function validateDialect(spec) {
       issues.push({ level: "warning", field: `constructs.operators.${op.symbol}`, message: `Desugars to "${op.fn}", which this dialect does not define.` });
     }
   }
+  const disabledSet = /* @__PURE__ */ new Set();
+  for (const raw of spec.disabledFeatures ?? []) {
+    const id = raw.trim();
+    if (!id || /\s/.test(id)) {
+      issues.push({ level: "error", field: "disabledFeatures", message: `"${raw}" is not a valid feature id.` });
+      continue;
+    }
+    disabledSet.add(id);
+    if (!KNOWN_CORE_FEATURE_IDS.has(id)) {
+      issues.push({ level: "warning", field: `disabledFeatures.${id}`, message: `Unknown core feature "${id}".` });
+    }
+  }
+  for (const raw of spec.enabledFeatures ?? []) {
+    const id = raw.trim();
+    if (!id || /\s/.test(id)) {
+      issues.push({ level: "error", field: "enabledFeatures", message: `"${raw}" is not a valid feature id.` });
+      continue;
+    }
+    if (disabledSet.has(id)) {
+      issues.push({ level: "error", field: `enabledFeatures.${id}`, message: `Feature "${id}" cannot be both disabled and enabled.` });
+    }
+    if (!KNOWN_OPTIONAL_FEATURE_IDS.has(id)) {
+      issues.push({ level: "warning", field: `enabledFeatures.${id}`, message: `Custom optional feature "${id}" is not part of the built-in catalog.` });
+    }
+  }
+  for (const [field, items] of [
+    ["attachedExtensions", spec.attachedExtensions],
+    ["attachedLibraries", spec.attachedLibraries]
+  ]) {
+    for (const item of items ?? []) {
+      if (!item.trim()) {
+        issues.push({ level: "error", field, message: "Attached entry cannot be empty." });
+      }
+    }
+  }
   return issues;
 }
 function isPublishable(spec) {
   return validateDialect(spec).every((i) => i.level !== "error");
 }
 function preludeSource(spec) {
-  if (spec.constructs.functions.length === 0) return "";
-  return spec.constructs.functions.map((f2) => f2.source.trim()).join("\n\n") + "\n";
+  const parts = [];
+  const libs = (spec.attachedLibraries ?? []).map((s) => s.trim()).filter(Boolean);
+  if (libs.length > 0) {
+    const uses = libs.map(
+      (lib2) => lib2.startsWith("@") || lib2.endsWith(".sdev") || lib2.includes("/") ? `use "${lib2}"` : `# attached library: ${lib2}`
+    );
+    parts.push(uses.join("\n"));
+  }
+  if (spec.constructs.functions.length > 0) {
+    parts.push(spec.constructs.functions.map((f2) => f2.source.trim()).join("\n\n"));
+  }
+  return parts.length > 0 ? parts.join("\n\n") + "\n" : "";
 }
 
 // src/lang/dialect/dialect-runner.ts
@@ -42734,6 +42854,358 @@ var getDialectRunner = lazyModuleRunner(
   dialect_default
 );
 
+// src/lang/dialect/sdev-format.ts
+var RESERVED_DIALECT_FNS = /* @__PURE__ */ new Set([
+  "dialect_meta",
+  "dialect_style",
+  "dialect_words",
+  "dialect_synonyms",
+  "dialect_operators",
+  "dialect_features",
+  "dialect_extensions",
+  "dialect_libraries"
+]);
+function cleanUnique(items) {
+  return Array.from(new Set((items ?? []).map((s) => s.trim()).filter(Boolean)));
+}
+function pushFlatStringListFn(lines, fnName, items) {
+  if (items.length === 0) return;
+  lines.push("", `to ${fnName}`, "  return [");
+  items.forEach((item, idx) => {
+    const comma = idx < items.length - 1 ? "," : "";
+    lines.push(`    ${quoteSdev(item)}${comma}`);
+  });
+  lines.push("  ]", "end");
+}
+function quoteSdev(value2) {
+  return '"' + value2.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t") + '"';
+}
+function unquoteSdev(raw) {
+  const inner = raw.slice(1, -1);
+  let out = "";
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (ch === "\\" && i + 1 < inner.length) {
+      const next = inner[++i];
+      if (next === "n") out += "\n";
+      else if (next === "r") out += "\r";
+      else if (next === "t") out += "	";
+      else out += next;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+function serializeDialectToSdev(spec) {
+  const lines = [
+    "#!sdev v2",
+    `# Personal SDEV Dialect: ${spec.meta.name} (${spec.meta.slug})`,
+    "# Pure .sdev dialect definition \u2014 feeds directly into the sdev v2 compiler.",
+    "",
+    "to dialect_meta",
+    `  return [${[
+      spec.meta.name,
+      spec.meta.slug,
+      spec.meta.version,
+      (spec.meta.languages ?? ["en"]).join(","),
+      spec.meta.visibility ?? "private",
+      spec.meta.extends ?? "",
+      spec.meta.description ?? ""
+    ].map(quoteSdev).join(", ")}]`,
+    "end",
+    "",
+    "to dialect_style",
+    `  return [${[
+      spec.style.blockStyle ?? DEFAULT_STYLE.blockStyle,
+      spec.style.commentMarker ?? DEFAULT_STYLE.commentMarker,
+      spec.style.stringQuote ?? DEFAULT_STYLE.stringQuote,
+      spec.style.assignment ?? DEFAULT_STYLE.assignment,
+      spec.style.argSeparator ?? DEFAULT_STYLE.argSeparator
+    ].map(quoteSdev).join(", ")}]`,
+    "end",
+    ""
+  ];
+  const wordPairs = [];
+  for (const canonical of CATALOG_WORDS) {
+    const mapped = spec.names[canonical];
+    if (mapped && mapped !== canonical) wordPairs.push([canonical, mapped]);
+  }
+  lines.push("to dialect_words");
+  if (wordPairs.length === 0) {
+    lines.push("  return []");
+  } else {
+    lines.push("  return [");
+    wordPairs.forEach(([c, w], idx) => {
+      const comma = idx < wordPairs.length - 1 ? "," : "";
+      lines.push(`    [${quoteSdev(c)}, ${quoteSdev(w)}]${comma}`);
+    });
+    lines.push("  ]");
+  }
+  lines.push("end", "");
+  const synEntries = Object.entries(spec.synonyms ?? {}).filter(([, list]) => list && list.length > 0);
+  lines.push("to dialect_synonyms");
+  if (synEntries.length === 0) {
+    lines.push("  return []");
+  } else {
+    lines.push("  return [");
+    synEntries.forEach(([canonical, list], idx) => {
+      const comma = idx < synEntries.length - 1 ? "," : "";
+      lines.push(`    [${[canonical, ...list].map(quoteSdev).join(", ")}]${comma}`);
+    });
+    lines.push("  ]");
+  }
+  lines.push("end", "");
+  const ops = spec.constructs?.operators ?? [];
+  lines.push("to dialect_operators");
+  if (ops.length === 0) {
+    lines.push("  return []");
+  } else {
+    lines.push("  return [");
+    ops.forEach((op, idx) => {
+      const comma = idx < ops.length - 1 ? "," : "";
+      lines.push(
+        `    [${[op.symbol, String(op.precedence ?? 2), op.fn, op.about ?? ""].map(quoteSdev).join(", ")}]${comma}`
+      );
+    });
+    lines.push("  ]");
+  }
+  lines.push("end");
+  const disabled = cleanUnique(spec.disabledFeatures);
+  const enabled = cleanUnique(spec.enabledFeatures);
+  if (disabled.length > 0 || enabled.length > 0) {
+    const rows = [
+      ...disabled.map((id) => ["disable", id]),
+      ...enabled.map((id) => ["enable", id])
+    ];
+    lines.push("", "to dialect_features", "  return [");
+    rows.forEach(([mode, id], idx) => {
+      const comma = idx < rows.length - 1 ? "," : "";
+      lines.push(`    [${quoteSdev(mode)}, ${quoteSdev(id)}]${comma}`);
+    });
+    lines.push("  ]", "end");
+  }
+  pushFlatStringListFn(lines, "dialect_extensions", cleanUnique(spec.attachedExtensions));
+  pushFlatStringListFn(lines, "dialect_libraries", cleanUnique(spec.attachedLibraries));
+  const fns = spec.constructs?.functions ?? [];
+  if (fns.length > 0) {
+    lines.push("", "# Custom dialect functions");
+    for (const fn2 of fns) {
+      if (fn2.about) lines.push(`# about: ${fn2.about}`);
+      lines.push(fn2.source.trim(), "");
+    }
+  }
+  return lines.join("\n").trimEnd() + "\n";
+}
+function isDialectSdevFile(source) {
+  return /^\s*to\s+dialect_(?:meta|words)\b/m.test(source);
+}
+function extractStringList(text2) {
+  const out = [];
+  const re2 = /"(?:\\.|[^"\\])*"/g;
+  let m2;
+  while (m2 = re2.exec(text2)) out.push(unquoteSdev(m2[0]));
+  return out;
+}
+function extractNestedStringLists(body) {
+  const rows = [];
+  let depth = 0;
+  let inStr = false;
+  let escaped = false;
+  let rowStart = -1;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (inStr) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === "#") {
+      while (i < body.length && body[i] !== "\n") i++;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      continue;
+    }
+    if (ch === "[") {
+      depth++;
+      if (depth === 2) rowStart = i;
+    } else if (ch === "]") {
+      if (depth === 2 && rowStart >= 0) {
+        rows.push(extractStringList(body.slice(rowStart, i + 1)));
+        rowStart = -1;
+      }
+      depth = Math.max(0, depth - 1);
+    }
+  }
+  return rows;
+}
+function extractTopLevelFunctions(source) {
+  const lines = source.replace(/\r\n/g, "\n").split("\n");
+  const fns = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const startMatch = line.match(/^\s*to\s+([\p{L}\p{N}_]+)\b/u);
+    if (!startMatch) {
+      i++;
+      continue;
+    }
+    let about;
+    if (i > 0) {
+      const prev = lines[i - 1].trim();
+      const aboutMatch = prev.match(/^#\s*about:\s*(.+)$/i);
+      if (aboutMatch) about = aboutMatch[1].trim();
+    }
+    const name = startMatch[1];
+    const fnLines = [line];
+    let depth = 1;
+    i++;
+    while (i < lines.length && depth > 0) {
+      const cur = lines[i];
+      const trimmed = cur.replace(/#.*$/, "").trim();
+      if (/^(if|for|while|to|kind|does|attempt|make)\b/.test(trimmed)) {
+        depth++;
+      } else if (/^end\b/.test(trimmed)) {
+        depth--;
+      }
+      fnLines.push(cur);
+      i++;
+    }
+    const full = fnLines.join("\n");
+    const body = fnLines.slice(1, fnLines.length - 1).join("\n");
+    fns.push({ name, about, body, source: full });
+  }
+  return fns;
+}
+function parseDialectFromSdev(source) {
+  const fns = extractTopLevelFunctions(source);
+  const byName = /* @__PURE__ */ new Map();
+  for (const fn2 of fns) byName.set(fn2.name, fn2);
+  const metaVals = byName.has("dialect_meta") ? extractStringList(byName.get("dialect_meta").body) : [];
+  const name = metaVals[0] || "My sdev";
+  const slug = metaVals[1] || "my-sdev";
+  const version3 = metaVals[2] || "1.0.0";
+  const languages = (metaVals[3] || "en").split(",").map((s) => s.trim()).filter(Boolean);
+  const visRaw = metaVals[4];
+  const visibility = visRaw === "public" || visRaw === "unlisted" || visRaw === "private" ? visRaw : "private";
+  const extendsSlug = metaVals[5] ? metaVals[5] : null;
+  const description = metaVals[6] ?? "";
+  const spec = emptyDialect({
+    name,
+    slug,
+    version: version3,
+    languages: languages.length ? languages : ["en"],
+    visibility,
+    extends: extendsSlug,
+    description
+  });
+  if (byName.has("dialect_style")) {
+    const styleVals = extractStringList(byName.get("dialect_style").body);
+    if (styleVals[0] === "word" || styleVals[0] === "braces") spec.style.blockStyle = styleVals[0];
+    if (styleVals[1]) spec.style.commentMarker = styleVals[1];
+    if (styleVals[2] === '"' || styleVals[2] === "'") spec.style.stringQuote = styleVals[2];
+    if (styleVals[3] === "set-to" || styleVals[3] === "equals" || styleVals[3] === "arrow") {
+      spec.style.assignment = styleVals[3];
+    }
+    if (styleVals[4] === "space" || styleVals[4] === "comma") spec.style.argSeparator = styleVals[4];
+  }
+  if (byName.has("dialect_words")) {
+    for (const row of extractNestedStringLists(byName.get("dialect_words").body)) {
+      if (row.length >= 2 && row[0] && row[1]) spec.names[row[0]] = row[1];
+    }
+  }
+  if (byName.has("dialect_synonyms")) {
+    for (const row of extractNestedStringLists(byName.get("dialect_synonyms").body)) {
+      if (row.length >= 2 && row[0]) spec.synonyms[row[0]] = row.slice(1).filter(Boolean);
+    }
+  }
+  if (byName.has("dialect_operators")) {
+    const ops = [];
+    for (const row of extractNestedStringLists(byName.get("dialect_operators").body)) {
+      if (row.length >= 3 && row[0] && row[2]) {
+        const prec = Number(row[1]);
+        ops.push({
+          symbol: row[0],
+          precedence: Number.isFinite(prec) ? prec : 2,
+          fn: row[2],
+          ...row[3] ? { about: row[3] } : {}
+        });
+      }
+    }
+    spec.constructs.operators = ops;
+  }
+  if (byName.has("dialect_features")) {
+    const disabled = [];
+    const enabled = [];
+    for (const row of extractNestedStringLists(byName.get("dialect_features").body)) {
+      const mode = row[0]?.trim().toLowerCase();
+      const ids = row.slice(1).map((s) => s.trim()).filter(Boolean);
+      if (mode === "disable" || mode === "disabled") disabled.push(...ids);
+      else if (mode === "enable" || mode === "enabled") enabled.push(...ids);
+    }
+    const cleanDisabled = cleanUnique(disabled);
+    const cleanEnabled = cleanUnique(enabled);
+    if (cleanDisabled.length > 0) spec.disabledFeatures = cleanDisabled;
+    if (cleanEnabled.length > 0) spec.enabledFeatures = cleanEnabled;
+  }
+  if (byName.has("dialect_extensions")) {
+    const exts = cleanUnique(extractStringList(byName.get("dialect_extensions").body));
+    if (exts.length > 0) spec.attachedExtensions = exts;
+  }
+  if (byName.has("dialect_libraries")) {
+    const libs = cleanUnique(extractStringList(byName.get("dialect_libraries").body));
+    if (libs.length > 0) spec.attachedLibraries = libs;
+  }
+  const customFns = [];
+  for (const fn2 of fns) {
+    if (RESERVED_DIALECT_FNS.has(fn2.name)) continue;
+    customFns.push({
+      name: fn2.name,
+      source: fn2.source,
+      ...fn2.about ? { about: fn2.about } : {}
+    });
+  }
+  spec.constructs.functions = customFns;
+  return spec;
+}
+var COLLECTION_DIVIDER = "# === sdev-dialect ===";
+function serializeDialectCollectionToSdev(specs) {
+  if (specs.length === 1) return serializeDialectToSdev(specs[0]);
+  return specs.map((s) => `${COLLECTION_DIVIDER}
+${serializeDialectToSdev(s)}`).join("\n");
+}
+function parseDialectCollection(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) return parsed;
+    if ("dialects" in parsed && Array.isArray(parsed.dialects)) return parsed.dialects;
+    if ("meta" in parsed) return [parsed];
+    return [];
+  }
+  if (trimmed.includes(COLLECTION_DIVIDER)) {
+    return trimmed.split(COLLECTION_DIVIDER).map((part) => part.trim()).filter((part) => part.length > 0 && isDialectSdevFile(part)).map(parseDialectFromSdev);
+  }
+  return isDialectSdevFile(trimmed) ? [parseDialectFromSdev(trimmed)] : [];
+}
+function extractDialectDirective(source) {
+  const lines = source.split("\n");
+  const limit = Math.min(lines.length, 10);
+  for (let i = 0; i < limit; i++) {
+    const m2 = lines[i].trim().match(/^#!dialect\s+(.+?)\s*$/);
+    if (m2) {
+      const target = m2[1].replace(/^["']|["']$/g, "").trim();
+      const rest = [...lines.slice(0, i), ...lines.slice(i + 1)].join("\n");
+      return { target, stripped: rest };
+    }
+  }
+  return null;
+}
+
 // src/lang/dialect/canonicalize.ts
 function splitLine(line, commentMarker) {
   const raw = getDialectRunner().call("dialect_split_line", line, commentMarker);
@@ -42824,26 +43296,93 @@ function unmask(line, strings) {
   return line.replace(/\u0000(\d+)\u0000/g, (_m, i) => strings[Number(i)]);
 }
 var BLOCK_OPENERS = /^\s*(if|else|for|while|to|kind|does|attempt|rescue|make)\b/;
+var FEATURE_RULES = {
+  pipes: {
+    match: (masked) => masked.match(/\|>/)?.[0] ?? null
+  },
+  lambdas: {
+    match: (masked) => masked.match(/\b(make|capture|ref|call)\b|=>|->/)?.[0] ?? null
+  },
+  classes: {
+    match: (masked) => masked.match(/\b(kind|has|does|new|extends|super|essence)\b|\bself\s*\./)?.[0]?.trim() ?? null
+  },
+  canvas: {
+    match: (masked) => masked.match(
+      /\b(canvas|canvas_create|clear|background|fill|noFill|stroke|noStroke|rect|circle|ellipse|arc|line|point|triangle|polygon|star|heart|beginPath|closePath|moveTo|lineTo|bezierTo|quadraticTo|fillPath|strokePath|createSprite|drawSprite|moveSprite|turtle|forward|backward|pencolor|penwidth|gfx_[a-z0-9_]+)\s*\(/
+    )?.[1] ?? null
+  },
+  tomes: {
+    match: (masked) => masked.match(/\{\s*\}|\{[^}\n]*:[^}\n]*\}|\b(keys|values|entries|fromEntries|inscriptions|contents|merge)\s*\(/)?.[0] ?? null
+  },
+  async: {
+    match: (masked) => masked.match(/\b(async|await|emit|delegate)\b|\bsleep_ms\s*\(/)?.[0] ?? null
+  },
+  systems: {
+    match: (masked, unmasked) => masked.match(/\b((?:bits|mem|oce)_[a-z0-9_]+)\s*\(/)?.[1] ?? unmasked.match(/\buse\s+["'][^"']*\/(?:bits|mem|oce)\.sdev["']/i)?.[0] ?? null
+  }
+};
+function detectDisabledOnLine(maskedCode, unmaskedCode, disabled, spec, lineNumber) {
+  if (disabled.size === 0) return [];
+  const found = [];
+  for (const feature of disabled) {
+    const rule = FEATURE_RULES[feature];
+    if (!rule) continue;
+    const construct = rule.match(maskedCode, unmaskedCode);
+    if (construct) {
+      found.push({
+        feature,
+        line: lineNumber,
+        construct,
+        message: `Feature "${feature}" is disabled in dialect "${spec.meta.name}" (found "${construct}" on line ${lineNumber}).`
+      });
+    }
+  }
+  return found;
+}
+function rewriteUnitSuffixes(code) {
+  return code.replace(
+    /(^|[^\p{L}\p{N}_])(\d+(?:\.\d+)?)(ms|px|rem|em|deg|rad|hz|kg|km|cm|mm|mb|kb)\b/gu,
+    "$1$2"
+  );
+}
 function canonicalize(source, spec, opts = {}) {
   const marker = spec.style.commentMarker || DEFAULT_STYLE.commentMarker;
   const dict = forwardDict(spec);
   const braces = spec.style.blockStyle === "braces";
-  const lines = source.split("\n").map((raw) => {
+  const disabled = new Set((spec.disabledFeatures ?? []).map((s) => s.trim()).filter(Boolean));
+  const unitSuffixes = Boolean(spec.enabledFeatures?.includes("unit-suffixes"));
+  const diagnostics = [];
+  const lines = source.split("\n").map((raw, idx) => {
     const { line, strings, comment } = mask(splitLine(raw, marker));
     let code = mapWords(line, dict);
+    if (unitSuffixes) code = rewriteUnitSuffixes(code);
     if (spec.constructs.operators.length) code = desugarOperators(code, spec);
     if (braces) {
       code = code.replace(/^(\s*)\}\s*(else|rescue)\b/, "$1$2");
       code = code.replace(/\s*\{\s*$/, "").replace(/^(\s*)\}\s*$/, "$1end");
     }
     code = rewriteAssignmentForward(code, spec);
-    const canonicalComment = comment === null ? "" : "#" + comment.slice(marker.length);
-    return (unmask(code, strings) + canonicalComment).replace(/\s+$/, "");
+    const unmaskedCode = unmask(code, strings);
+    const lineDiags = detectDisabledOnLine(code, unmaskedCode, disabled, spec, idx + 1);
+    if (lineDiags.length > 0) diagnostics.push(...lineDiags);
+    let canonicalComment = comment === null ? "" : "#" + comment.slice(marker.length);
+    if (lineDiags.length > 0 && !opts.strict) {
+      const tag = lineDiags.map((d) => `[dialect-disabled:${d.feature}] ${d.construct} is disabled`).join("; ");
+      canonicalComment = canonicalComment ? `${canonicalComment} ; ${tag}` : ` # ${tag}`;
+    }
+    return (unmaskedCode + canonicalComment).replace(/\s+$/, "");
   });
+  if (opts.strict && diagnostics.length > 0) {
+    throw new Error(diagnostics.map((d) => d.message).join(" "));
+  }
   const prelude = opts.withPrelude === false ? "" : preludeSource(spec);
   const body = lines.join("\n");
-  return { source: prelude ? `${prelude}
-${body}` : body, prelude };
+  return {
+    source: prelude ? `${prelude}
+${body}` : body,
+    prelude,
+    ...diagnostics.length > 0 ? { diagnostics } : {}
+  };
 }
 function dialectize(source, spec) {
   const marker = spec.style.commentMarker || DEFAULT_STYLE.commentMarker;
@@ -44241,7 +44780,20 @@ ${body}
 init_client();
 var CACHE_KEY = "sdev_extensions_cache";
 var ENABLED_KEY = "sdev_extensions_enabled";
+var EXT_PRAGMA_PREFIX = "#!ext ";
 var db = supabase;
+function escapeRe2(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function normalizeExtensionKind(kind) {
+  if (kind === "operator") return "operator";
+  if (kind === "construct" || kind === "syntax") return "construct";
+  return "function";
+}
+function clampPrecedence(value2, fallback = 5) {
+  const n = typeof value2 === "number" && Number.isFinite(value2) ? Math.round(value2) : fallback;
+  return Math.max(1, Math.min(9, n));
+}
 function readJson(key, fallback) {
   if (typeof localStorage === "undefined") return fallback;
   try {
@@ -44255,8 +44807,43 @@ function writeJson(key, value2) {
   if (typeof localStorage === "undefined") return;
   localStorage.setItem(key, JSON.stringify(value2));
 }
+function hydrateExtension(raw) {
+  const lines = (raw.source ?? "").replace(/\r\n/g, "\n").split("\n");
+  let meta = null;
+  const bodyLines = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!meta && trimmed.startsWith(EXT_PRAGMA_PREFIX)) {
+      try {
+        meta = JSON.parse(trimmed.slice(EXT_PRAGMA_PREFIX.length));
+        continue;
+      } catch {
+      }
+    }
+    bodyLines.push(line);
+  }
+  const cleanedSource = bodyLines.join("\n").replace(/^\s*#\s*\(compiler rewrite — no helper body\)\s*$/gm, "").trim();
+  const kind = meta?.kind ?? raw.kind ?? "function";
+  const fixity = meta?.fixity ?? raw.fixity ?? "infix";
+  const defaultPrec = fixity === "prefix" ? 9 : raw.symbol === "|>" ? 1 : raw.symbol === "??" ? 4 : 5;
+  const precedence = kind === "operator" ? clampPrecedence(raw.precedence ?? meta?.precedence ?? defaultPrec, defaultPrec) : raw.precedence ?? meta?.precedence ?? null;
+  return {
+    ...raw,
+    kind,
+    symbol: raw.symbol ?? null,
+    about: raw.about ?? null,
+    source: cleanedSource,
+    precedence,
+    fixity,
+    handler: meta?.handler ?? raw.handler ?? raw.name,
+    pattern: meta?.pattern ?? raw.pattern ?? null,
+    template: meta?.template ?? raw.template ?? null,
+    usage: meta?.usage ?? raw.usage ?? null,
+    category: meta?.category ?? raw.category ?? null
+  };
+}
 function cachedExtensions() {
-  return readJson(CACHE_KEY, []);
+  return readJson(CACHE_KEY, []).map(hydrateExtension);
 }
 function enabledIds() {
   return readJson(ENABLED_KEY, []);
@@ -44270,9 +44857,11 @@ function setExtensionEnabled(id, on) {
 async function syncExtensions(userId) {
   if (!userId) return cachedExtensions();
   try {
-    const { data } = await db.from("sdev_extensions").select("id, name, kind, symbol, about, source, visibility, user_id").eq("user_id", userId);
+    const { data } = await db.from("sdev_extensions").select("id, name, kind, symbol, precedence, about, source, visibility, user_id").eq("user_id", userId);
     if (Array.isArray(data)) {
-      const own = data.map((e) => ({ ...e, owner: userId }));
+      const own = data.map(
+        (e) => hydrateExtension({ ...e, owner: userId })
+      );
       const ownIds = new Set(own.map((e) => e.id));
       const foreign = cachedExtensions().filter((e) => !ownIds.has(e.id) && e.owner !== userId);
       const merged = [...foreign, ...own];
@@ -44286,41 +44875,902 @@ async function syncExtensions(userId) {
   return cachedExtensions();
 }
 function installExtension(ext2) {
-  const next = cachedExtensions().filter((e) => e.id !== ext2.id);
-  writeJson(CACHE_KEY, [...next, ext2]);
-  setExtensionEnabled(ext2.id, true);
+  const hydrated = hydrateExtension(ext2);
+  const next = cachedExtensions().filter((e) => e.id !== hydrated.id);
+  writeJson(CACHE_KEY, [...next, hydrated]);
+  setExtensionEnabled(hydrated.id, true);
 }
 function activeExtensions() {
   const on = new Set(enabledIds());
   return cachedExtensions().filter((e) => on.has(e.id));
 }
-function extensionPrelude() {
-  const bodies = activeExtensions().map((e) => e.source.trim()).filter(Boolean);
+function splitLeadingHeaders(source) {
+  const lines = source.split("\n");
+  let splitIdx = 0;
+  for (let i = 0; i < Math.min(lines.length, 6); i++) {
+    const trimmed = lines[i].trim();
+    if (/^(?:#!sdev\b|#!dialect\b|!#ai\b|!#agent\b)/.test(trimmed)) {
+      splitIdx = i + 1;
+    } else if (!trimmed && splitIdx > 0) {
+      break;
+    } else {
+      break;
+    }
+  }
+  if (splitIdx === 0) return { header: "", body: source };
+  return {
+    header: lines.slice(0, splitIdx).join("\n"),
+    body: lines.slice(splitIdx).join("\n")
+  };
+}
+function declaredFunctionNames(source) {
+  const names = /* @__PURE__ */ new Set();
+  const re2 = /^\s*(?:to|conjure|func|def)\s+([\p{L}\p{N}_]+)\b/gmu;
+  let m2;
+  while (m2 = re2.exec(source)) names.add(m2[1]);
+  return names;
+}
+function extensionPrelude(exts = activeExtensions(), skipNames) {
+  const seenFns = new Set(skipNames ?? []);
+  const seenBodies = /* @__PURE__ */ new Set();
+  const bodies = [];
+  for (const raw of exts) {
+    const ext2 = hydrateExtension(raw);
+    const body = ext2.source.trim();
+    if (!body || seenBodies.has(body)) continue;
+    const fns = declaredFunctionNames(body);
+    if (fns.size > 0 && [...fns].every((fn2) => seenFns.has(fn2))) continue;
+    for (const fn2 of fns) seenFns.add(fn2);
+    seenBodies.add(body);
+    bodies.push(body);
+  }
   return bodies.length ? bodies.join("\n\n") + "\n" : "";
 }
-var ATOM = String.raw`(?:[\p{L}\p{N}_]+(?:\([^()]*\))?|"[^"]*")`;
-function desugarExtensionOperators(source) {
-  const ops = activeExtensions().filter((e) => e.kind === "operator" && e.symbol).sort((a, b) => b.symbol.length - a.symbol.length);
-  if (!ops.length) return source;
-  return source.split("\n").map((line) => {
-    if (/^\s*#/.test(line)) return line;
-    let out = line;
-    for (const op of ops) {
-      const re2 = new RegExp(`(${ATOM})\\s*${escapeRe(op.symbol)}\\s*(${ATOM})`, "gu");
-      for (let pass = 0; pass < 8; pass++) {
-        const next = out.replace(re2, (_m, a, b) => `${op.name}(${a}, ${b})`);
-        if (next === out) break;
-        out = next;
+function maskLineStringsAndComment(line) {
+  const strings = [];
+  let code = "";
+  let comment = "";
+  let i = 0;
+  while (i < line.length) {
+    const ch = line[i];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      let j = i + 1;
+      while (j < line.length) {
+        if (line[j] === "\\" && j + 1 < line.length) {
+          j += 2;
+          continue;
+        }
+        if (line[j] === quote) {
+          j++;
+          break;
+        }
+        j++;
       }
+      const literal = line.slice(i, j);
+      const token = `\0S${strings.length}\0`;
+      strings.push(literal);
+      code += token;
+      i = j;
+      continue;
+    }
+    if (ch === "#" || ch === "/" && line[i + 1] === "/") {
+      comment = line.slice(i);
+      break;
+    }
+    code += ch;
+    i++;
+  }
+  return { code, strings, comment };
+}
+function unmaskStrings(text2, strings) {
+  return text2.replace(/\u0000S(\d+)\u0000/g, (_m, idx) => strings[Number(idx)] ?? "");
+}
+function computeBoardLineFlags(lines) {
+  const flags = new Array(lines.length).fill(false);
+  let inBraces = false;
+  let braceDepth = 0;
+  let inColonBlock = false;
+  let colonIndent = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (inBraces) {
+      flags[i] = true;
+      for (const ch of line) {
+        if (ch === "{") braceDepth++;
+        else if (ch === "}") braceDepth--;
+      }
+      if (braceDepth <= 0) inBraces = false;
+      continue;
+    }
+    if (inColonBlock) {
+      if (!trimmed) {
+        flags[i] = true;
+        continue;
+      }
+      const indent = line.length - line.trimStart().length;
+      if (indent > colonIndent) {
+        flags[i] = true;
+        continue;
+      }
+      inColonBlock = false;
+    }
+    if (/^\s*board\s+(?:"[^"]*"|[\p{L}\p{N}_-]+)\s*\{\s*$/u.test(line)) {
+      flags[i] = true;
+      inBraces = true;
+      braceDepth = 1;
+    } else if (/^\s*board\s+(?:"[^"]*"|[\p{L}\p{N}_-]+)\s*:\s*$/u.test(line)) {
+      flags[i] = true;
+      inColonBlock = true;
+      colonIndent = line.length - line.trimStart().length;
+    }
+  }
+  return flags;
+}
+var PLACEHOLDER_RE = /\$([A-Za-z_][A-Za-z0-9_]*)/g;
+function compileHeaderPattern(patternLine) {
+  const trimmed = patternLine.trim();
+  if (!trimmed) return null;
+  const params = [];
+  const parts = [];
+  let last = 0;
+  let m2;
+  const re2 = new RegExp(PLACEHOLDER_RE.source, "g");
+  while (m2 = re2.exec(trimmed)) {
+    if (m2.index > last) parts.push({ type: "lit", text: trimmed.slice(last, m2.index) });
+    parts.push({ type: "param", name: m2[1] });
+    params.push(m2[1]);
+    last = m2.index + m2[0].length;
+  }
+  if (last < trimmed.length) parts.push({ type: "lit", text: trimmed.slice(last) });
+  if (parts.length === 0) return null;
+  let regexStr = "^(\\s*)";
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (part.type === "lit") {
+      let escaped = escapeRe2(part.text).replace(/\\?\s+/g, "\\s+");
+      if (/^[\p{L}\p{N}_]/u.test(part.text)) escaped = `\\b${escaped}`;
+      if (/[\p{L}\p{N}_]$/u.test(part.text)) escaped = `${escaped}\\b`;
+      regexStr += escaped;
+    } else {
+      const isLast = i === parts.length - 1;
+      regexStr += isLast ? "(.+?)" : "(.+?)";
+    }
+  }
+  regexStr += "\\s*$";
+  try {
+    return { re: new RegExp(regexStr, "u"), params };
+  } catch {
+    return null;
+  }
+}
+function compileConstructRule(raw) {
+  const ext2 = hydrateExtension(raw);
+  if (normalizeExtensionKind(ext2.kind) !== "construct") return null;
+  const patternText = (ext2.pattern ?? "").replace(/\r\n/g, "\n").trim();
+  const templateText = (ext2.template ?? "").replace(/\r\n/g, "\n").trim();
+  if (!patternText || !templateText) return null;
+  const patLines = patternText.split("\n");
+  const lastLine = patLines[patLines.length - 1].trim();
+  const bodyMatch = patternText.match(/\$(body|block)\b/);
+  if (patLines.length >= 2 && (lastLine === "end" || lastLine === ";;") && bodyMatch) {
+    const compiled = compileHeaderPattern(patLines[0]);
+    if (!compiled) return null;
+    return {
+      ext: ext2,
+      isBlock: true,
+      headerRe: compiled.re,
+      headerParams: compiled.params,
+      closer: lastLine === ";;" ? ";;" : "end",
+      bodyPlaceholder: `$${bodyMatch[1]}`,
+      template: templateText
+    };
+  }
+  const single = compileHeaderPattern(patLines[0]);
+  if (!single) return null;
+  return {
+    ext: ext2,
+    isBlock: false,
+    headerRe: single.re,
+    headerParams: single.params,
+    closer: "end",
+    bodyPlaceholder: "$body",
+    template: templateText
+  };
+}
+var CANONICAL_BLOCK_START = /^(?:if|while|for|to|kind|attempt|make)\b/;
+function dedentLines(lines) {
+  const indents = lines.filter((l) => l.trim().length > 0).map((l) => l.length - l.trimStart().length);
+  const minIndent = indents.length ? Math.min(...indents) : 0;
+  return lines.map((l) => l.trim().length ? l.slice(minIndent) : "");
+}
+function renderTemplate(template, baseIndent, bindings, bodyLines, bodyPlaceholder, uniqueId) {
+  let out = template.replace(/\b__(rep|it|i|tmp)\b/g, (_m, k) => `__${k}_${uniqueId}`);
+  for (const [k, v] of Object.entries(bindings)) {
+    out = out.replace(new RegExp(`\\$${escapeRe2(k)}\\b`, "g"), () => v.trim());
+  }
+  const result = [];
+  for (const line of out.split("\n")) {
+    const placeholderIdx = line.indexOf(bodyPlaceholder);
+    if (bodyLines !== null && placeholderIdx !== -1 && line.trim() === bodyPlaceholder) {
+      const innerIndent = line.slice(0, placeholderIdx);
+      const dedented = dedentLines(bodyLines);
+      if (dedented.length === 0) {
+        result.push(`${baseIndent}${innerIndent}# (empty)`);
+      } else {
+        for (const bl of dedented) {
+          result.push(bl.trim().length ? `${baseIndent}${innerIndent}${bl}` : "");
+        }
+      }
+    } else {
+      result.push(line.trim().length ? `${baseIndent}${line}` : "");
+    }
+  }
+  return result;
+}
+function desugarExtensionConstructs(source, exts = activeExtensions()) {
+  const rules = exts.map(compileConstructRule).filter((r) => r !== null);
+  if (!rules.length) return { source, steps: [] };
+  const counts = /* @__PURE__ */ new Map();
+  let uniqueSeq = 0;
+  const isCustomBlockStart = (code) => rules.some((r) => r.isBlock && r.headerRe.test(code));
+  const expandLines = (lines2, boardFlags2) => {
+    const out = [];
+    let i = 0;
+    while (i < lines2.length) {
+      if (boardFlags2[i]) {
+        out.push(lines2[i]);
+        i++;
+        continue;
+      }
+      const raw = lines2[i];
+      const { code, strings, comment } = maskLineStringsAndComment(raw);
+      let matchedBlock = null;
+      for (const rule of rules) {
+        if (!rule.isBlock) continue;
+        const m2 = code.match(rule.headerRe);
+        if (m2) {
+          matchedBlock = { rule, m: m2 };
+          break;
+        }
+      }
+      if (matchedBlock) {
+        const { rule, m: m2 } = matchedBlock;
+        const baseIndent = m2[1] ?? "";
+        const bindings = {};
+        rule.headerParams.forEach((p, idx) => {
+          bindings[p] = unmaskStrings(m2[idx + 2] ?? "", strings);
+        });
+        let depth = 1;
+        const innerRaw = [];
+        let j = i + 1;
+        while (j < lines2.length && depth > 0) {
+          const curRaw = lines2[j];
+          if (!boardFlags2[j]) {
+            const curCode = maskLineStringsAndComment(curRaw).code.trim();
+            if (curCode) {
+              if (rule.closer === ";;") {
+                if (curCode.endsWith("::")) depth++;
+                if (curCode === ";;" || curCode.endsWith(";;")) {
+                  depth--;
+                  if (depth === 0) {
+                    j++;
+                    break;
+                  }
+                }
+              } else {
+                if (CANONICAL_BLOCK_START.test(curCode) || isCustomBlockStart(curCode)) {
+                  depth++;
+                }
+                if (/^end\b/.test(curCode)) {
+                  depth--;
+                  if (depth === 0) {
+                    j++;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+          innerRaw.push(curRaw);
+          j++;
+        }
+        if (depth === 0) {
+          const expandedInner = expandLines(
+            innerRaw,
+            new Array(innerRaw.length).fill(false)
+          );
+          const emitted = renderTemplate(
+            rule.template,
+            baseIndent,
+            bindings,
+            expandedInner,
+            rule.bodyPlaceholder,
+            uniqueSeq++
+          );
+          if (comment && emitted.length > 0) {
+            emitted[0] = `${emitted[0]} ${comment}`;
+          }
+          out.push(...emitted);
+          counts.set(rule.ext.id, (counts.get(rule.ext.id) ?? 0) + 1);
+          i = j;
+          continue;
+        }
+      }
+      let lineExpanded = false;
+      for (const rule of rules) {
+        if (rule.isBlock) continue;
+        const m2 = code.match(rule.headerRe);
+        if (!m2) continue;
+        const baseIndent = m2[1] ?? "";
+        const bindings = {};
+        rule.headerParams.forEach((p, idx) => {
+          bindings[p] = unmaskStrings(m2[idx + 2] ?? "", strings);
+        });
+        const emitted = renderTemplate(
+          rule.template,
+          baseIndent,
+          bindings,
+          null,
+          rule.bodyPlaceholder,
+          uniqueSeq++
+        );
+        if (comment && emitted.length > 0) {
+          emitted[0] = `${emitted[0]} ${comment}`;
+        }
+        out.push(...emitted);
+        counts.set(rule.ext.id, (counts.get(rule.ext.id) ?? 0) + 1);
+        lineExpanded = true;
+        break;
+      }
+      if (!lineExpanded) out.push(raw);
+      i++;
     }
     return out;
+  };
+  const lines = source.split("\n");
+  const boardFlags = computeBoardLineFlags(lines);
+  const rewritten = expandLines(lines, boardFlags).join("\n");
+  const steps = [];
+  for (const rule of rules) {
+    const n = counts.get(rule.ext.id) ?? 0;
+    if (n > 0) {
+      steps.push({
+        extensionId: rule.ext.id,
+        extensionName: rule.ext.name,
+        kind: "construct",
+        summary: `Expanded ${n} ${rule.ext.symbol || rule.ext.name} construct${n === 1 ? "" : "s"}`,
+        rewrites: n
+      });
+    }
+  }
+  return { source: rewritten, steps };
+}
+var BUILTIN_MULTI_OPS = ["|>", "<=", ">=", "==", "!=", "<>", "->", "=>", "::", ";;", "**"];
+var SINGLE_PUNCT = /* @__PURE__ */ new Set(["(", ")", "[", "]", "{", "}", ",", ":", ";"]);
+var SINGLE_OP_CHARS = /* @__PURE__ */ new Set(["+", "-", "*", "/", "%", "<", ">", "=", "!", "~", "&", "|", "^", "?", ".", "@", "\\"]);
+var HARD_STOP_WORDS = /* @__PURE__ */ new Set([
+  "set",
+  "to",
+  "say",
+  "speak",
+  "whisper",
+  "shout",
+  "return",
+  "yield",
+  "if",
+  "ponder",
+  "else",
+  "otherwise",
+  "elif",
+  "elsewise",
+  "while",
+  "cycle",
+  "for",
+  "iterate",
+  "each",
+  "in",
+  "through",
+  "within",
+  "be",
+  "forge",
+  "let",
+  "fixed",
+  "const",
+  "conjure",
+  "func",
+  "def",
+  "throw",
+  "raise",
+  "hurl",
+  "attempt",
+  "rescue",
+  "match",
+  "when",
+  "case",
+  "use",
+  "summon",
+  "end",
+  "as",
+  "with"
+]);
+var LOGICAL_BIN_WORDS = /* @__PURE__ */ new Set(["and", "or", "also", "either"]);
+var COMPARE_BIN_WORDS = /* @__PURE__ */ new Set(["is", "equals", "differs"]);
+var PREFIX_UNARY_WORDS = /* @__PURE__ */ new Set(["not", "isnt", "ref"]);
+function tokenizeCodeLine(code, opSymbols) {
+  const tokens = [];
+  const multiOps = [.../* @__PURE__ */ new Set([...opSymbols.filter((s) => s.length > 1 && !/^[\p{L}_]/u.test(s)), ...BUILTIN_MULTI_OPS])].sort((a, b) => b.length - a.length);
+  const singleCustomOps = new Set(opSymbols.filter((s) => s.length === 1 && !/^[\p{L}_]/u.test(s)));
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    if (ch === " " || ch === "	" || ch === "\r") {
+      i++;
+      continue;
+    }
+    if (ch === "\0") {
+      const end = code.indexOf("\0", i + 1);
+      if (end !== -1) {
+        tokens.push({ kind: "str", text: code.slice(i, end + 1) });
+        i = end + 1;
+        continue;
+      }
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i;
+      while (j < code.length && /[0-9.]/.test(code[j])) j++;
+      tokens.push({ kind: "num", text: code.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (/[\p{L}_]/u.test(ch)) {
+      let j = i;
+      while (j < code.length && /[\p{L}\p{N}_]/u.test(code[j])) j++;
+      tokens.push({ kind: "ident", text: code.slice(i, j) });
+      i = j;
+      continue;
+    }
+    let matchedMulti = null;
+    for (const sym of multiOps) {
+      if (code.startsWith(sym, i)) {
+        matchedMulti = sym;
+        break;
+      }
+    }
+    if (matchedMulti) {
+      const kind = matchedMulti === "::" || matchedMulti === ";;" || matchedMulti === "->" || matchedMulti === "=>" ? "punct" : "op";
+      tokens.push({ kind, text: matchedMulti });
+      i += matchedMulti.length;
+      continue;
+    }
+    if (SINGLE_PUNCT.has(ch)) {
+      tokens.push({ kind: "punct", text: ch });
+      i++;
+      continue;
+    }
+    if (singleCustomOps.has(ch) || SINGLE_OP_CHARS.has(ch)) {
+      tokens.push({ kind: "op", text: ch });
+      i++;
+      continue;
+    }
+    tokens.push({ kind: "punct", text: ch });
+    i++;
+  }
+  return tokens;
+}
+function joinTokens(tokens) {
+  if (tokens.length === 0) return "";
+  let out = "";
+  for (let i = 0; i < tokens.length; i++) {
+    const cur = tokens[i];
+    const prev = tokens[i - 1];
+    if (i > 0) {
+      const prevPrev = i >= 2 ? tokens[i - 2] : void 0;
+      const prevWasUnaryMinus = prev?.kind === "op" && prev.text === "-" && (!prevPrev || prevPrev.kind === "op" || prevPrev.kind === "punct" && prevPrev.text !== ")" && prevPrev.text !== "]" && prevPrev.text !== "}" || prevPrev.kind === "ident" && (HARD_STOP_WORDS.has(prevPrev.text) || LOGICAL_BIN_WORDS.has(prevPrev.text) || COMPARE_BIN_WORDS.has(prevPrev.text) || PREFIX_UNARY_WORDS.has(prevPrev.text)));
+      const noSpaceBefore = cur.text === "," || cur.text === "." || cur.text === ")" || cur.text === "]" || cur.text === "}" || cur.kind === "group" && (cur.text.startsWith("[") || cur.text.startsWith("(")) && prev?.kind === "ident";
+      const noSpaceAfter = prev?.text === "." || prev?.text === "(" || prev?.text === "[" || prev?.text === "{" || prevWasUnaryMinus;
+      if (!noSpaceBefore && !noSpaceAfter) out += " ";
+    }
+    out += cur.text;
+  }
+  return out;
+}
+function isPrefixPosition(tokens, idx, customOpMap) {
+  if (idx === 0) return true;
+  const prev = tokens[idx - 1];
+  if (prev.kind === "punct") return prev.text !== ")" && prev.text !== "]" && prev.text !== "}";
+  if (prev.kind === "op") return true;
+  if (prev.kind === "ident") {
+    return HARD_STOP_WORDS.has(prev.text) || LOGICAL_BIN_WORDS.has(prev.text) || COMPARE_BIN_WORDS.has(prev.text) || PREFIX_UNARY_WORDS.has(prev.text) || customOpMap.has(prev.text);
+  }
+  return false;
+}
+function tokenTier(tok, prev, customOpMap) {
+  if (tok.kind === "str" || tok.kind === "num" || tok.kind === "group" || tok.kind === "call") return 9;
+  if (tok.kind === "punct") return 0;
+  if (tok.kind === "ident") {
+    if (HARD_STOP_WORDS.has(tok.text)) return 0;
+    if (LOGICAL_BIN_WORDS.has(tok.text)) return 2;
+    if (COMPARE_BIN_WORDS.has(tok.text)) return 3;
+    if (PREFIX_UNARY_WORDS.has(tok.text)) return 9;
+    const custom2 = customOpMap.get(tok.text);
+    if (custom2) return custom2.precedence;
+    return 9;
+  }
+  const custom = customOpMap.get(tok.text);
+  if (custom) return custom.precedence;
+  if (tok.text === ".") return 9;
+  if (tok.text === "**") return 7;
+  if (tok.text === "*" || tok.text === "/" || tok.text === "%" || tok.text === "\\") return 6;
+  if (tok.text === "+" || tok.text === "-") {
+    if (tok.text === "-" && (!prev || prev.kind === "op" || prev.kind === "punct" || prev.kind === "ident" && (HARD_STOP_WORDS.has(prev.text) || LOGICAL_BIN_WORDS.has(prev.text) || COMPARE_BIN_WORDS.has(prev.text)))) {
+      return 8;
+    }
+    return 5;
+  }
+  if (["<", ">", "<=", ">=", "==", "!=", "<>"].includes(tok.text)) return 3;
+  if (tok.text === "&&" || tok.text === "||") return 2;
+  if (["=", "+=", "-=", "*=", "/=", "%=", "^="].includes(tok.text)) return 0;
+  return 5;
+}
+function expandOperatorTokens(tokens, ops, counts) {
+  if (tokens.length === 0) return tokens;
+  const customMap = /* @__PURE__ */ new Map();
+  for (const o of ops) customMap.set(o.symbol, o);
+  const grouped = [];
+  let i = 0;
+  while (i < tokens.length) {
+    const t = tokens[i];
+    if (t.kind === "punct" && (t.text === "(" || t.text === "[" || t.text === "{")) {
+      const open = t.text;
+      const close = open === "(" ? ")" : open === "[" ? "]" : "}";
+      let depth = 1;
+      const inner = [];
+      let j = i + 1;
+      while (j < tokens.length && depth > 0) {
+        const cur = tokens[j];
+        if (cur.kind === "punct" && cur.text === open) depth++;
+        else if (cur.kind === "punct" && cur.text === close) {
+          depth--;
+          if (depth === 0) {
+            j++;
+            break;
+          }
+        }
+        inner.push(cur);
+        j++;
+      }
+      if (depth === 0) {
+        const innerDesugared = expandOperatorTokens(inner, ops, counts);
+        const innerText = joinTokens(innerDesugared);
+        const prev = grouped[grouped.length - 1];
+        if (open === "(" && prev && prev.kind === "ident" && !HARD_STOP_WORDS.has(prev.text) && !LOGICAL_BIN_WORDS.has(prev.text) && !COMPARE_BIN_WORDS.has(prev.text) && !customMap.has(prev.text)) {
+          grouped[grouped.length - 1] = {
+            kind: "call",
+            fn: prev.text,
+            argsText: innerText,
+            text: `${prev.text}(${innerText})`
+          };
+        } else if (open === "[" && prev && (prev.kind === "ident" || prev.kind === "call" || prev.kind === "group")) {
+          grouped[grouped.length - 1] = {
+            kind: "group",
+            text: `${prev.text}[${innerText}]`
+          };
+        } else {
+          grouped.push({ kind: "group", text: `${open}${innerText}${close}` });
+        }
+        i = j;
+        continue;
+      }
+    }
+    if (t.kind === "op" && t.text === "." && grouped.length > 0 && tokens[i + 1]?.kind === "ident") {
+      const recv = grouped[grouped.length - 1];
+      const member = tokens[i + 1];
+      if (tokens[i + 2]?.kind === "punct" && tokens[i + 2].text === "(") {
+        let depth = 1;
+        const inner = [];
+        let j = i + 3;
+        while (j < tokens.length && depth > 0) {
+          const cur = tokens[j];
+          if (cur.kind === "punct" && cur.text === "(") depth++;
+          else if (cur.kind === "punct" && cur.text === ")") {
+            depth--;
+            if (depth === 0) {
+              j++;
+              break;
+            }
+          }
+          inner.push(cur);
+          j++;
+        }
+        if (depth === 0) {
+          const innerText = joinTokens(expandOperatorTokens(inner, ops, counts));
+          grouped[grouped.length - 1] = {
+            kind: "group",
+            text: `${recv.text}.${member.text}(${innerText})`
+          };
+          i = j;
+          continue;
+        }
+      }
+      grouped[grouped.length - 1] = { kind: "group", text: `${recv.text}.${member.text}` };
+      i += 2;
+      continue;
+    }
+    grouped.push(t);
+    i++;
+  }
+  const primaries = [];
+  for (let k = 0; k < grouped.length; k++) {
+    const cur = grouped[k];
+    const next = grouped[k + 1];
+    if (cur.kind === "ident" && cur.text === "ref" && next?.kind === "ident") {
+      primaries.push({ kind: "group", text: `ref ${next.text}` });
+      k++;
+      continue;
+    }
+    if (cur.kind === "ident" && cur.text === "call" && (next?.kind === "call" || next?.kind === "ident")) {
+      primaries.push({ kind: "group", text: `call ${next.text}` });
+      k++;
+      continue;
+    }
+    primaries.push(cur);
+  }
+  let work = primaries;
+  for (let prec = 9; prec >= 1; prec--) {
+    const tierOps = ops.filter((o) => o.precedence === prec);
+    if (tierOps.length === 0) continue;
+    const prefixAtTier = /* @__PURE__ */ new Map();
+    const infixAtTier = /* @__PURE__ */ new Map();
+    for (const o of tierOps) {
+      if (o.fixity === "prefix") prefixAtTier.set(o.symbol, o);
+      else infixAtTier.set(o.symbol, o);
+    }
+    if (prefixAtTier.size > 0) {
+      for (let idx = work.length - 2; idx >= 0; idx--) {
+        const tok = work[idx];
+        const op = prefixAtTier.get(tok.text);
+        if (!op) continue;
+        if (!isPrefixPosition(work, idx, customMap)) continue;
+        let rEnd = idx + 1;
+        while (rEnd < work.length) {
+          const cur = work[rEnd];
+          if (cur.kind === "ident" && PREFIX_UNARY_WORDS.has(cur.text)) {
+            rEnd++;
+            continue;
+          }
+          if (cur.kind === "op" && cur.text === "-" && rEnd === idx + 1) {
+            rEnd++;
+            continue;
+          }
+          const t = tokenTier(cur, work[rEnd - 1], customMap);
+          if (t < prec) break;
+          rEnd++;
+        }
+        if (rEnd <= idx + 1) continue;
+        const rhsText = joinTokens(work.slice(idx + 1, rEnd));
+        const replacement = op.template ? op.template.replace(/\$rhs\b/g, rhsText) : `${op.handler}(${rhsText})`;
+        work = [
+          ...work.slice(0, idx),
+          { kind: "group", text: replacement },
+          ...work.slice(rEnd)
+        ];
+        counts.set(op.ext.id, (counts.get(op.ext.id) ?? 0) + 1);
+      }
+    }
+    if (infixAtTier.size > 0) {
+      let idx = 1;
+      while (idx < work.length - 1) {
+        const tok = work[idx];
+        const op = infixAtTier.get(tok.text);
+        if (!op || isPrefixPosition(work, idx, customMap)) {
+          idx++;
+          continue;
+        }
+        let lStart = idx - 1;
+        while (lStart > 0) {
+          const prev = work[lStart - 1];
+          const prevPrev = lStart >= 2 ? work[lStart - 2] : void 0;
+          if (prev.kind === "ident" && prev.text === "not" && prevPrev?.kind === "ident" && prevPrev.text === "is") {
+            if (3 < prec) break;
+            lStart -= 2;
+            continue;
+          }
+          const t = tokenTier(prev, prevPrev, customMap);
+          if (t < prec) break;
+          lStart--;
+        }
+        let rEnd = idx + 1;
+        let expectOperand = true;
+        while (rEnd < work.length) {
+          const cur = work[rEnd];
+          if (expectOperand) {
+            if (cur.kind === "ident" && PREFIX_UNARY_WORDS.has(cur.text)) {
+              rEnd++;
+              continue;
+            }
+            if (cur.kind === "op" && (cur.text === "-" || prefixAtTier.has(cur.text))) {
+              rEnd++;
+              continue;
+            }
+            const t = tokenTier(cur, work[rEnd - 1], customMap);
+            if (t === 0) break;
+            rEnd++;
+            expectOperand = false;
+          } else {
+            if (infixAtTier.has(cur.text)) break;
+            if (cur.kind === "ident" && cur.text === "is" && work[rEnd + 1]?.kind === "ident" && work[rEnd + 1].text === "not") {
+              if (3 <= prec) break;
+              rEnd += 2;
+              expectOperand = true;
+              continue;
+            }
+            const t = tokenTier(cur, work[rEnd - 1], customMap);
+            if (t <= prec) break;
+            rEnd++;
+            expectOperand = true;
+          }
+        }
+        if (lStart >= idx || rEnd <= idx + 1) {
+          idx++;
+          continue;
+        }
+        const lhsTokens = work.slice(lStart, idx);
+        const rhsTokens = work.slice(idx + 1, rEnd);
+        const lhsText = joinTokens(lhsTokens);
+        const rhsText = joinTokens(rhsTokens);
+        let replacementText;
+        const isPipeline = op.symbol === "|>" || op.template !== null && op.template.includes("$pipe");
+        if (isPipeline) {
+          if (rhsTokens.length === 1 && rhsTokens[0].kind === "call" && rhsTokens[0].fn) {
+            const { fn: fn2, argsText } = rhsTokens[0];
+            replacementText = argsText && argsText.trim() ? `${fn2}(${lhsText}, ${argsText})` : `${fn2}(${lhsText})`;
+          } else if (rhsTokens.length === 1 && rhsTokens[0].kind === "ident") {
+            replacementText = `${rhsTokens[0].text}(${lhsText})`;
+          } else {
+            replacementText = `${op.handler}(${lhsText}, ${rhsText})`;
+          }
+        } else if (op.template) {
+          replacementText = op.template.replace(/\$lhs\b/g, lhsText).replace(/\$rhs\b/g, rhsText);
+        } else {
+          replacementText = `${op.handler}(${lhsText}, ${rhsText})`;
+        }
+        const collapsed = isPipeline && rhsTokens.length === 1 && (rhsTokens[0].kind === "call" || rhsTokens[0].kind === "ident") ? {
+          kind: "call",
+          fn: rhsTokens[0].kind === "call" ? rhsTokens[0].fn : rhsTokens[0].text,
+          argsText: lhsText,
+          text: replacementText
+        } : { kind: "group", text: replacementText };
+        work = [...work.slice(0, lStart), collapsed, ...work.slice(rEnd)];
+        counts.set(op.ext.id, (counts.get(op.ext.id) ?? 0) + 1);
+        idx = lStart + 1;
+      }
+    }
+  }
+  return work;
+}
+function joinContinuationOperators(lines, boardFlags, ops) {
+  const infixSyms = ops.filter((o) => o.fixity === "infix").map((o) => o.symbol).sort((a, b) => b.length - a.length);
+  if (infixSyms.length === 0) return lines;
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const cur = lines[i];
+    if (!boardFlags[i] && out.length > 0) {
+      const trimmed = cur.trimStart();
+      const matched = infixSyms.find(
+        (s) => /^[\p{L}_]/u.test(s) ? new RegExp(`^${escapeRe2(s)}\\b`, "u").test(trimmed) : trimmed.startsWith(s)
+      );
+      if (matched) {
+        const prev = out[out.length - 1];
+        const prevMasked = maskLineStringsAndComment(prev);
+        if (prevMasked.code.trim().length > 0 && !prevMasked.comment) {
+          out[out.length - 1] = `${prev.replace(/\s+$/, "")} ${trimmed}`;
+          continue;
+        }
+      }
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function desugarOperatorsInternal(source, exts) {
+  const ops = exts.map(hydrateExtension).filter((e) => normalizeExtensionKind(e.kind) === "operator" && e.symbol).map((e) => ({
+    ext: e,
+    symbol: e.symbol.trim(),
+    precedence: clampPrecedence(e.precedence ?? (e.fixity === "prefix" ? 9 : 5)),
+    fixity: e.fixity ?? "infix",
+    handler: e.handler?.trim() || e.name.trim(),
+    template: e.template?.trim() || null,
+    isWord: /^[\p{L}_]/u.test(e.symbol.trim())
+  })).filter((o) => o.symbol.length > 0).sort((a, b) => b.precedence - a.precedence || b.symbol.length - a.symbol.length);
+  if (!ops.length) return { source, steps: [] };
+  const rawLines = source.split("\n");
+  const rawBoardFlags = computeBoardLineFlags(rawLines);
+  const lines = joinContinuationOperators(rawLines, rawBoardFlags, ops);
+  const boardFlags = computeBoardLineFlags(lines);
+  const opSymbols = ops.map((o) => o.symbol);
+  const counts = /* @__PURE__ */ new Map();
+  const rewritten = lines.map((line, idx) => {
+    if (boardFlags[idx] || /^\s*(?:#|\/\/)/.test(line)) return line;
+    const { code, strings, comment } = maskLineStringsAndComment(line);
+    if (!code.trim()) return line;
+    if (/^\s*(?:to|conjure|func|def)\s+[\p{L}\p{N}_]+/u.test(code) && !code.includes("=>")) return line;
+    const hasAnyOp = ops.some(
+      (o) => o.isWord ? new RegExp(`\\b${escapeRe2(o.symbol)}\\b`, "u").test(code) : code.includes(o.symbol)
+    );
+    if (!hasAnyOp) return line;
+    const indent = line.slice(0, line.length - line.trimStart().length);
+    const beforeCount = [...counts.values()].reduce((a, b) => a + b, 0);
+    const tokens = tokenizeCodeLine(code, opSymbols);
+    const expanded = expandOperatorTokens(tokens, ops, counts);
+    const afterCount = [...counts.values()].reduce((a, b) => a + b, 0);
+    if (afterCount === beforeCount) return line;
+    const rebuilt = `${indent}${unmaskStrings(joinTokens(expanded), strings)}`;
+    return comment ? `${rebuilt} ${comment}` : rebuilt;
   }).join("\n");
+  const steps = [];
+  for (const op of ops) {
+    const n = counts.get(op.ext.id) ?? 0;
+    if (n > 0) {
+      steps.push({
+        extensionId: op.ext.id,
+        extensionName: op.ext.name,
+        kind: "operator",
+        summary: `${op.fixity} "${op.symbol}" (prec ${op.precedence}): ${n} rewrite${n === 1 ? "" : "s"}`,
+        rewrites: n
+      });
+    }
+  }
+  return { source: rewritten, steps };
+}
+function expandWithExtensions(source, exts) {
+  if (!exts.length) {
+    return { source, header: "", prelude: "", body: source, steps: [] };
+  }
+  const hydrated = exts.map(hydrateExtension);
+  const { header, body: rawBody } = splitLeadingHeaders(source);
+  const constructPass = desugarExtensionConstructs(rawBody, hydrated);
+  const opPass = desugarOperatorsInternal(constructPass.source, hydrated);
+  const existingFns = declaredFunctionNames(opPass.source);
+  const prelude = extensionPrelude(hydrated, existingFns);
+  const steps = [
+    ...constructPass.steps,
+    ...opPass.steps
+  ];
+  if (prelude.trim()) {
+    const injectedFns = declaredFunctionNames(prelude);
+    for (const ext2 of hydrated) {
+      const body = ext2.source.trim();
+      if (!body) continue;
+      const fns = declaredFunctionNames(body);
+      if (fns.size === 0 || [...fns].some((fn2) => injectedFns.has(fn2) && !existingFns.has(fn2))) {
+        steps.push({
+          extensionId: ext2.id,
+          extensionName: ext2.name,
+          kind: normalizeExtensionKind(ext2.kind),
+          summary: `Injected "${ext2.name}" helper prelude`,
+          rewrites: 1
+        });
+      }
+    }
+  }
+  const parts = [];
+  if (header) parts.push(header);
+  if (prelude.trim()) parts.push(prelude.trimEnd());
+  if (opPass.source.trim().length > 0 || parts.length === 0) parts.push(opPass.source);
+  return {
+    source: parts.join("\n\n").replace(/^\n+/, ""),
+    header,
+    prelude: prelude.trimEnd(),
+    body: opPass.source,
+    steps
+  };
 }
 function applyExtensions(source) {
-  const prelude = extensionPrelude();
-  const body = desugarExtensionOperators(source);
-  return prelude ? `${prelude}
-${body}` : body;
+  const exts = activeExtensions();
+  if (!exts.length) return source;
+  return expandWithExtensions(source, exts).source;
 }
 
 // src/lang/dialect/registry.ts
@@ -44434,305 +45884,6 @@ function importOfflineBundle(json) {
   const libs = parsed.libraries ?? [];
   for (const bundle of libs) cacheBundle(bundle);
   return libs.length;
-}
-
-// src/lang/dialect/sdev-format.ts
-var RESERVED_DIALECT_FNS = /* @__PURE__ */ new Set([
-  "dialect_meta",
-  "dialect_style",
-  "dialect_words",
-  "dialect_synonyms",
-  "dialect_operators"
-]);
-function quoteSdev(value2) {
-  return '"' + value2.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t") + '"';
-}
-function unquoteSdev(raw) {
-  const inner = raw.slice(1, -1);
-  let out = "";
-  for (let i = 0; i < inner.length; i++) {
-    const ch = inner[i];
-    if (ch === "\\" && i + 1 < inner.length) {
-      const next = inner[++i];
-      if (next === "n") out += "\n";
-      else if (next === "r") out += "\r";
-      else if (next === "t") out += "	";
-      else out += next;
-    } else {
-      out += ch;
-    }
-  }
-  return out;
-}
-function serializeDialectToSdev(spec) {
-  const lines = [
-    "#!sdev v2",
-    `# Personal SDEV Dialect: ${spec.meta.name} (${spec.meta.slug})`,
-    "# Pure .sdev dialect definition \u2014 feeds directly into the sdev v2 compiler.",
-    "",
-    "to dialect_meta",
-    `  return [${[
-      spec.meta.name,
-      spec.meta.slug,
-      spec.meta.version,
-      (spec.meta.languages ?? ["en"]).join(","),
-      spec.meta.visibility ?? "private",
-      spec.meta.extends ?? "",
-      spec.meta.description ?? ""
-    ].map(quoteSdev).join(", ")}]`,
-    "end",
-    "",
-    "to dialect_style",
-    `  return [${[
-      spec.style.blockStyle ?? DEFAULT_STYLE.blockStyle,
-      spec.style.commentMarker ?? DEFAULT_STYLE.commentMarker,
-      spec.style.stringQuote ?? DEFAULT_STYLE.stringQuote,
-      spec.style.assignment ?? DEFAULT_STYLE.assignment,
-      spec.style.argSeparator ?? DEFAULT_STYLE.argSeparator
-    ].map(quoteSdev).join(", ")}]`,
-    "end",
-    ""
-  ];
-  const wordPairs = [];
-  for (const canonical of CATALOG_WORDS) {
-    const mapped = spec.names[canonical];
-    if (mapped && mapped !== canonical) wordPairs.push([canonical, mapped]);
-  }
-  lines.push("to dialect_words");
-  if (wordPairs.length === 0) {
-    lines.push("  return []");
-  } else {
-    lines.push("  return [");
-    wordPairs.forEach(([c, w], idx) => {
-      const comma = idx < wordPairs.length - 1 ? "," : "";
-      lines.push(`    [${quoteSdev(c)}, ${quoteSdev(w)}]${comma}`);
-    });
-    lines.push("  ]");
-  }
-  lines.push("end", "");
-  const synEntries = Object.entries(spec.synonyms ?? {}).filter(([, list]) => list && list.length > 0);
-  lines.push("to dialect_synonyms");
-  if (synEntries.length === 0) {
-    lines.push("  return []");
-  } else {
-    lines.push("  return [");
-    synEntries.forEach(([canonical, list], idx) => {
-      const comma = idx < synEntries.length - 1 ? "," : "";
-      lines.push(`    [${[canonical, ...list].map(quoteSdev).join(", ")}]${comma}`);
-    });
-    lines.push("  ]");
-  }
-  lines.push("end", "");
-  const ops = spec.constructs?.operators ?? [];
-  lines.push("to dialect_operators");
-  if (ops.length === 0) {
-    lines.push("  return []");
-  } else {
-    lines.push("  return [");
-    ops.forEach((op, idx) => {
-      const comma = idx < ops.length - 1 ? "," : "";
-      lines.push(
-        `    [${[op.symbol, String(op.precedence ?? 2), op.fn, op.about ?? ""].map(quoteSdev).join(", ")}]${comma}`
-      );
-    });
-    lines.push("  ]");
-  }
-  lines.push("end");
-  const fns = spec.constructs?.functions ?? [];
-  if (fns.length > 0) {
-    lines.push("", "# Custom dialect functions");
-    for (const fn2 of fns) {
-      if (fn2.about) lines.push(`# about: ${fn2.about}`);
-      lines.push(fn2.source.trim(), "");
-    }
-  }
-  return lines.join("\n").trimEnd() + "\n";
-}
-function isDialectSdevFile(source) {
-  return /^\s*to\s+dialect_(?:meta|words)\b/m.test(source);
-}
-function extractStringList(text2) {
-  const out = [];
-  const re2 = /"(?:\\.|[^"\\])*"/g;
-  let m2;
-  while (m2 = re2.exec(text2)) out.push(unquoteSdev(m2[0]));
-  return out;
-}
-function extractNestedStringLists(body) {
-  const rows = [];
-  let depth = 0;
-  let inStr = false;
-  let escaped = false;
-  let rowStart = -1;
-  for (let i = 0; i < body.length; i++) {
-    const ch = body[i];
-    if (inStr) {
-      if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
-      else if (ch === '"') inStr = false;
-      continue;
-    }
-    if (ch === "#") {
-      while (i < body.length && body[i] !== "\n") i++;
-      continue;
-    }
-    if (ch === '"') {
-      inStr = true;
-      continue;
-    }
-    if (ch === "[") {
-      depth++;
-      if (depth === 2) rowStart = i;
-    } else if (ch === "]") {
-      if (depth === 2 && rowStart >= 0) {
-        rows.push(extractStringList(body.slice(rowStart, i + 1)));
-        rowStart = -1;
-      }
-      depth = Math.max(0, depth - 1);
-    }
-  }
-  return rows;
-}
-function extractTopLevelFunctions(source) {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
-  const fns = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    const startMatch = line.match(/^\s*to\s+([\p{L}\p{N}_]+)\b/u);
-    if (!startMatch) {
-      i++;
-      continue;
-    }
-    let about;
-    if (i > 0) {
-      const prev = lines[i - 1].trim();
-      const aboutMatch = prev.match(/^#\s*about:\s*(.+)$/i);
-      if (aboutMatch) about = aboutMatch[1].trim();
-    }
-    const name = startMatch[1];
-    const fnLines = [line];
-    let depth = 1;
-    i++;
-    while (i < lines.length && depth > 0) {
-      const cur = lines[i];
-      const trimmed = cur.replace(/#.*$/, "").trim();
-      if (/^(if|for|while|to|kind|does|attempt|make)\b/.test(trimmed)) {
-        depth++;
-      } else if (/^end\b/.test(trimmed)) {
-        depth--;
-      }
-      fnLines.push(cur);
-      i++;
-    }
-    const full = fnLines.join("\n");
-    const body = fnLines.slice(1, fnLines.length - 1).join("\n");
-    fns.push({ name, about, body, source: full });
-  }
-  return fns;
-}
-function parseDialectFromSdev(source) {
-  const fns = extractTopLevelFunctions(source);
-  const byName = /* @__PURE__ */ new Map();
-  for (const fn2 of fns) byName.set(fn2.name, fn2);
-  const metaVals = byName.has("dialect_meta") ? extractStringList(byName.get("dialect_meta").body) : [];
-  const name = metaVals[0] || "My sdev";
-  const slug = metaVals[1] || "my-sdev";
-  const version3 = metaVals[2] || "1.0.0";
-  const languages = (metaVals[3] || "en").split(",").map((s) => s.trim()).filter(Boolean);
-  const visRaw = metaVals[4];
-  const visibility = visRaw === "public" || visRaw === "unlisted" || visRaw === "private" ? visRaw : "private";
-  const extendsSlug = metaVals[5] ? metaVals[5] : null;
-  const description = metaVals[6] ?? "";
-  const spec = emptyDialect({
-    name,
-    slug,
-    version: version3,
-    languages: languages.length ? languages : ["en"],
-    visibility,
-    extends: extendsSlug,
-    description
-  });
-  if (byName.has("dialect_style")) {
-    const styleVals = extractStringList(byName.get("dialect_style").body);
-    if (styleVals[0] === "word" || styleVals[0] === "braces") spec.style.blockStyle = styleVals[0];
-    if (styleVals[1]) spec.style.commentMarker = styleVals[1];
-    if (styleVals[2] === '"' || styleVals[2] === "'") spec.style.stringQuote = styleVals[2];
-    if (styleVals[3] === "set-to" || styleVals[3] === "equals" || styleVals[3] === "arrow") {
-      spec.style.assignment = styleVals[3];
-    }
-    if (styleVals[4] === "space" || styleVals[4] === "comma") spec.style.argSeparator = styleVals[4];
-  }
-  if (byName.has("dialect_words")) {
-    for (const row of extractNestedStringLists(byName.get("dialect_words").body)) {
-      if (row.length >= 2 && row[0] && row[1]) spec.names[row[0]] = row[1];
-    }
-  }
-  if (byName.has("dialect_synonyms")) {
-    for (const row of extractNestedStringLists(byName.get("dialect_synonyms").body)) {
-      if (row.length >= 2 && row[0]) spec.synonyms[row[0]] = row.slice(1).filter(Boolean);
-    }
-  }
-  if (byName.has("dialect_operators")) {
-    const ops = [];
-    for (const row of extractNestedStringLists(byName.get("dialect_operators").body)) {
-      if (row.length >= 3 && row[0] && row[2]) {
-        const prec = Number(row[1]);
-        ops.push({
-          symbol: row[0],
-          precedence: Number.isFinite(prec) ? prec : 2,
-          fn: row[2],
-          ...row[3] ? { about: row[3] } : {}
-        });
-      }
-    }
-    spec.constructs.operators = ops;
-  }
-  const customFns = [];
-  for (const fn2 of fns) {
-    if (RESERVED_DIALECT_FNS.has(fn2.name)) continue;
-    customFns.push({
-      name: fn2.name,
-      source: fn2.source,
-      ...fn2.about ? { about: fn2.about } : {}
-    });
-  }
-  spec.constructs.functions = customFns;
-  return spec;
-}
-var COLLECTION_DIVIDER = "# === sdev-dialect ===";
-function serializeDialectCollectionToSdev(specs) {
-  if (specs.length === 1) return serializeDialectToSdev(specs[0]);
-  return specs.map((s) => `${COLLECTION_DIVIDER}
-${serializeDialectToSdev(s)}`).join("\n");
-}
-function parseDialectCollection(raw) {
-  const trimmed = raw.trim();
-  if (!trimmed) return [];
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    const parsed = JSON.parse(trimmed);
-    if (Array.isArray(parsed)) return parsed;
-    if ("dialects" in parsed && Array.isArray(parsed.dialects)) return parsed.dialects;
-    if ("meta" in parsed) return [parsed];
-    return [];
-  }
-  if (trimmed.includes(COLLECTION_DIVIDER)) {
-    return trimmed.split(COLLECTION_DIVIDER).map((part) => part.trim()).filter((part) => part.length > 0 && isDialectSdevFile(part)).map(parseDialectFromSdev);
-  }
-  return isDialectSdevFile(trimmed) ? [parseDialectFromSdev(trimmed)] : [];
-}
-function extractDialectDirective(source) {
-  const lines = source.split("\n");
-  const limit = Math.min(lines.length, 10);
-  for (let i = 0; i < limit; i++) {
-    const m2 = lines[i].trim().match(/^#!dialect\s+(.+?)\s*$/);
-    if (m2) {
-      const target = m2[1].replace(/^["']|["']$/g, "").trim();
-      const rest = [...lines.slice(0, i), ...lines.slice(i + 1)].join("\n");
-      return { target, stripped: rest };
-    }
-  }
-  return null;
 }
 
 // src/lang/dialect/resolve.ts
@@ -46002,7 +47153,9 @@ init_parser();
 init_interpreter();
 init_errors();
 import { existsSync as existsSync5, mkdirSync as mkdirSync5, readFileSync as readFileSync5, writeFileSync as writeFileSync9 } from "node:fs";
+import { spawnSync as spawnSync2 } from "node:child_process";
 import { basename as basename4, dirname as dirname5, extname, resolve as resolve9 } from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { createInterface as createInterface2 } from "node:readline";
 
 // cli/editor.ts
@@ -46590,9 +47743,27 @@ async function cmdEdit(file) {
   if (!file) die("sdev edit <file.sdev>");
   await runEditor({ ...runOptions(), path: file });
 }
+function runSelfHostedTool(toolRelPath, toolArgs) {
+  const here = dirname5(fileURLToPath2(import.meta.url));
+  const candidates2 = [resolve9(process.cwd()), resolve9(here, "../.."), resolve9(here, "..")];
+  const root = candidates2.find((c) => existsSync5(resolve9(c, "bin/sdevhost.mjs")) && existsSync5(resolve9(c, toolRelPath)));
+  if (!root) die(`cannot locate self-hosted driver "${toolRelPath}"`);
+  const res = spawnSync2(process.execPath, [resolve9(root, "bin/sdevhost.mjs"), resolve9(root, toolRelPath), ...toolArgs], {
+    stdio: "inherit"
+  });
+  process.exit(res.status ?? 1);
+}
+async function cmdTypecheck(rawArgs) {
+  if (rawArgs.length === 0) die("sdev typecheck [--strict] [--emit-erased [-o out.sdev]] [--env] <file.sdev>");
+  runSelfHostedTool("lang/compiler/typecheck_cli.sdev", rawArgs);
+}
+async function cmdSelfInterp(rawArgs) {
+  if (rawArgs.length === 0) die('sdev interp [run <file.sdev> | eval "<code>" | --trace <file.sdev> | --repl [turns.sdev]]');
+  runSelfHostedTool("lang/runtime/interp_cli.sdev", rawArgs);
+}
 
 // cli/commands/tools.ts
-import { spawnSync as spawnSync2 } from "node:child_process";
+import { spawnSync as spawnSync3 } from "node:child_process";
 import { existsSync as existsSync6, mkdirSync as mkdirSync6, writeFileSync as writeFileSync10 } from "node:fs";
 import { basename as basename5, dirname as dirname6, resolve as resolve10 } from "node:path";
 
@@ -46891,6 +48062,8 @@ function createUiBuiltins(emit3, registerHandler) {
     emit3(state);
     return null;
   } });
+  builtins.set("ui_get", builtins.get("uiget"));
+  builtins.set("ui_set", builtins.get("uiset"));
   builtins.set("show", { type: "builtin", call: () => {
     emit3(state);
     return null;
@@ -50683,7 +51856,7 @@ function cmdDoctor() {
   let pythonVersion = "not found";
   for (const bin of ["python", "python3"]) {
     try {
-      const res = spawnSync2(bin, ["--version"], { encoding: "utf8", timeout: 2500 });
+      const res = spawnSync3(bin, ["--version"], { encoding: "utf8", timeout: 2500 });
       const out = ((res.stdout || "") + (res.stderr || "")).trim();
       if (res.status === 0 && /^Python\s+\d/i.test(out)) {
         pythonVersion = out.split(/\r?\n/)[0];
@@ -51006,7 +52179,7 @@ function cmdInit() {
 // cli/update.ts
 import { existsSync as existsSync7, readFileSync as readFileSync6, writeFileSync as writeFileSync11, renameSync, chmodSync as chmodSync2, mkdirSync as mkdirSync7 } from "node:fs";
 import { dirname as dirname7, join as join3, resolve as resolve11 } from "node:path";
-import { fileURLToPath as fileURLToPath2 } from "node:url";
+import { fileURLToPath as fileURLToPath3 } from "node:url";
 init_env();
 function newer(a, b) {
   const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
@@ -51043,7 +52216,7 @@ sdev ${last.latest} is available (you have ${VERSION}). Run: sdev update
 }
 function selfPath() {
   try {
-    return fileURLToPath2(import.meta.url);
+    return fileURLToPath3(import.meta.url);
   } catch {
     return resolve11(process.argv[1]);
   }
@@ -51112,6 +52285,12 @@ async function main() {
       console.log("OK \u2014 no syntax errors");
       return;
     }
+    case "typecheck":
+    case "tc":
+      return cmdTypecheck(process.argv.slice(3));
+    case "interp":
+    case "self-interp":
+      return cmdSelfInterp(process.argv.slice(3));
     case "ast": {
       const { ast } = parseFile(pos[1] ?? die("sdev ast <file>"), runOptions());
       emit(JSON.stringify(ast, null, 2));

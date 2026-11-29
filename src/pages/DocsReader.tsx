@@ -11,7 +11,7 @@ import { SiteFooter } from '@/components/site/SiteFooter';
 import { CanvasPanel } from '@/components/CanvasPanel';
 import { WebPreviewPanel } from '@/components/ide/WebPreviewPanel';
 import { SdevCode } from '@/components/home/SdevCode';
-import { openInIde, runSdev, type RunResult } from '@/components/home/engine';
+import { openInIde, runSdevAsync, editionLabel, type RunResult } from '@/components/home/engine';
 import { slugify } from '@/lib/utils';
 import { CATEGORIES, SOURCES, normalizeRelPath, resolveSourceId } from './Docs';
 
@@ -39,20 +39,33 @@ const PDFS: Record<string, string> = { 'book-en': '/sdev-book-en.pdf', 'book-bg'
 function CodeBlock({ lang, code }: { lang?: string; code: string }) {
   const navigate = useNavigate();
   const [res, setRes] = useState<RunResult | null>(null);
+  const [busy, setBusy] = useState(false);
   const isSdev = !lang || lang === 'sdev' || lang === 'sd';
-  const canRunInline = isSdev && !code.trimStart().startsWith('#!sdev v2') && !code.trimStart().startsWith('!#ai') && !code.trimStart().startsWith('#!dialect') && !/\bboard\s+"/.test(code);
+  const canRunInline = isSdev && !code.trimStart().startsWith('#!dialect') && !/\bboard\s+(?:"|'|\w+\s*(?:::|:|\{))/.test(code);
+
+  const handleRun = async () => {
+    setBusy(true);
+    try {
+      setRes(await runSdevAsync(code));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="ink not-prose my-7 overflow-hidden rounded-xl border border-border">
       <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">{lang || 'sdev'}</span>
+        <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+          {code.trimStart().startsWith('#!sdev v2') ? 'sdev v2 · prism' : code.trimStart().startsWith('!#ai') ? 'sdev:ai' : (lang || 'sdev')}
+        </span>
         <div className="flex items-center gap-1">
           {canRunInline && (
             <button
-              onClick={() => setRes(runSdev(code))}
-              className="inline-flex h-7 items-center gap-1 rounded bg-[hsl(var(--lime))] px-2.5 text-[11px] font-semibold text-[hsl(var(--ink))] transition-transform active:scale-95"
+              onClick={handleRun}
+              disabled={busy}
+              className="inline-flex h-7 items-center gap-1 rounded bg-[hsl(var(--lime))] px-2.5 text-[11px] font-semibold text-[hsl(var(--ink))] transition-transform active:scale-95 disabled:opacity-60"
             >
-              <Play className="h-3 w-3" /> Run
+              {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />} Run
             </button>
           )}
           {isSdev && (
@@ -66,6 +79,11 @@ function CodeBlock({ lang, code }: { lang?: string; code: string }) {
       {isSdev ? <SdevCode code={code} className="p-4" /> : <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6 text-foreground/90">{code}</pre>}
       {res && (
         <div className="border-t border-border bg-background/60 p-3 font-mono text-xs leading-5">
+          {res.edition && (
+            <p className="mb-1.5 text-[10px] uppercase tracking-wider text-[hsl(var(--lime))]">
+              {editionLabel(res.edition)} · {res.ms.toFixed(2)} ms
+            </p>
+          )}
           {res.web?.produced && (
             <div className="mb-2 overflow-hidden rounded-lg border border-border bg-white text-[#13161b]">
               <div className="h-52 [&>*]:h-full"><WebPreviewPanel state={res.web} /></div>
@@ -78,7 +96,7 @@ function CodeBlock({ lang, code }: { lang?: string; code: string }) {
           )}
           {res.lines.map((l, i) => <p key={i} className="text-foreground">› {l}</p>)}
           {!res.error && res.lines.length === 0 && res.commands.length === 0 && !res.web?.produced && (
-            <p className="text-muted-foreground">✓ Ran in {res.ms.toFixed(2)} ms</p>
+            <p className="text-muted-foreground">✓ Ran cleanly</p>
           )}
           {res.error && <p className="text-[#ff8a7a]">{res.error}</p>}
         </div>
@@ -118,6 +136,10 @@ export default function DocsReader() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [docFilter, setDocFilter] = useState('');
+  const [trackFilter, setTrackFilter] = useState<'all' | 'learn' | 'systems'>(() => {
+    const t = params.get('track');
+    return t === 'learn' || t === 'systems' ? t : 'all';
+  });
   const [active, setActive] = useState('');
   const articleRef = useRef<HTMLElement>(null);
 
@@ -223,6 +245,25 @@ export default function DocsReader() {
         <aside className="hidden lg:block">
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-2" data-lenis-prevent>
             <p className="label mb-3">Library</p>
+            <div className="mb-3 grid grid-cols-3 gap-1 rounded-lg border border-border bg-card p-1" role="tablist" aria-label="Documentation track">
+              {([
+                ['all', 'All'],
+                ['learn', 'Everyone'],
+                ['systems', 'Systems'],
+              ] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={trackFilter === id}
+                  data-testid={`docs-track-${id}`}
+                  onClick={() => setTrackFilter(id)}
+                  className={`rounded-md px-2 py-1 font-mono text-[11px] transition-colors ${trackFilter === id ? 'bg-foreground text-background font-semibold' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <label className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5">
               <Search className="h-3.5 w-3.5 text-muted-foreground" />
               <input
@@ -233,23 +274,31 @@ export default function DocsReader() {
                 className="w-full bg-transparent text-xs outline-none placeholder:text-muted-foreground"
               />
             </label>
-            <Link
-              to="/docs/self-hosting-design-guide"
-              className="mb-5 flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-xs font-medium transition-colors hover:border-foreground/40"
-            >
-              <span>Self-Hosting Compiler Monograph</span>
-              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-primary" />
-            </Link>
+            {trackFilter !== 'learn' && (
+              <Link
+                to="/docs/self-hosting-design-guide"
+                className="mb-5 flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-xs font-medium transition-colors hover:border-foreground/40"
+              >
+                <span>Self-Hosting Compiler Monograph</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-primary" />
+              </Link>
+            )}
             {CATEGORIES.map((c) => {
-              const items = SOURCES.filter((s) => s.category === c.id && (!dq || s.title.toLowerCase().includes(dq) || s.id.includes(dq)));
+              const items = SOURCES.filter(
+                (s) =>
+                  s.category === c.id &&
+                  (trackFilter === 'all' || s.track === 'both' || s.track === trackFilter) &&
+                  (!dq || s.title.toLowerCase().includes(dq) || s.id.includes(dq)),
+              );
               if (!items.length) return null;
               return (
                 <div key={c.id} className="mb-5">
                   <p className="mb-1.5 text-xs font-semibold">{c.label}</p>
                   {items.map((s) => (
                     <Link key={s.id} to={`/docs/${s.id}`} data-testid={`docs-source-${s.id}`}
-                      className={`block rounded-md border-l-2 px-3 py-1.5 text-[13px] leading-snug transition-colors ${s.id === source.id ? 'border-primary bg-primary/[0.06] text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-                      {s.title}
+                      className={`flex items-center justify-between gap-1.5 rounded-md border-l-2 px-3 py-1.5 text-[13px] leading-snug transition-colors ${s.id === source.id ? 'border-primary bg-primary/[0.06] text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+                      <span className="truncate">{s.title}</span>
+                      {s.badge && <span className="shrink-0 rounded bg-[hsl(var(--lime)/0.4)] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-foreground">{s.badge}</span>}
                     </Link>
                   ))}
                 </div>
