@@ -18,20 +18,33 @@ import {
   createHardwareSimState,
   stepHardwareSimulator,
   runHardwareLoopCycle,
+  replayRecording,
   type HardwareSimState,
 } from '@/lang/hardware/simulator';
+import { parseRecording } from '@/lang/hardware/recording';
 
 interface HardwareSimulatorCanvasProps {
   source: string;
   boardId: string;
   onSerialLine?: (line: string) => void;
+  /** Recorded sessions (.sdevrec files in the workspace) that can be fed into Serial input. */
+  recordings?: { name: string; content: string }[];
 }
 
 export function HardwareSimulatorCanvas({
   source,
   boardId,
   onSerialLine,
+  recordings = [],
 }: HardwareSimulatorCanvasProps) {
+  const [replayName, setReplayName] = useState('');
+  const replayFile = recordings.find((r) => r.name === replayName) ?? recordings[0];
+  const startReplay = useCallback(() => {
+    if (!replayFile) return;
+    const rec = parseRecording(replayFile.content);
+    setSimState((prev) => replayRecording(prev, rec));
+    onSerialLine?.(`[sim:serial] replaying ${replayFile.name} (${rec.lines.length} lines) into Serial input`);
+  }, [replayFile, onSerialLine]);
   const [simState, setSimState] = useState<HardwareSimState>(() =>
     createHardwareSimState(source, boardId)
   );
@@ -188,6 +201,15 @@ export function HardwareSimulatorCanvas({
         </div>
       ) : (
         <>
+          {simState.notSimulated.length > 0 && (
+            <div data-testid="sim-not-simulated" className="rounded border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-300">
+              <p>Not simulated ({simState.notSimulated.length}) — these lines run on the real board but are skipped here:</p>
+              <ul className="mt-1 space-y-0.5 font-mono">
+                {simState.notSimulated.slice(0, 6).map((l) => <li key={l} className="truncate">• {l}</li>)}
+                {simState.notSimulated.length > 6 && <li>… and {simState.notSimulated.length - 6} more</li>}
+              </ul>
+            </div>
+          )}
           {/* Next Instruction & Cycle Counter */}
           <div className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-background/60 border border-border/30 font-mono text-[11px]">
             <div className="truncate text-muted-foreground">
@@ -389,6 +411,26 @@ export function HardwareSimulatorCanvas({
               })}
             </div>
           </div>
+
+          {/* Recorded serial input */}
+          {recordings.length > 0 && (
+            <div data-testid="sim-replay" className="flex flex-wrap items-center gap-1.5 rounded border border-border/40 bg-background/80 p-2 text-[10px] font-mono">
+              <span className="text-muted-foreground">Serial input from</span>
+              <select
+                value={replayFile?.name ?? ''}
+                onChange={(e) => setReplayName(e.target.value)}
+                className="h-6 rounded border border-border/60 bg-background px-1 text-[10px]"
+              >
+                {recordings.map((r) => <option key={r.name} value={r.name}>{r.name}</option>)}
+              </select>
+              <Button size="sm" variant="outline" className="h-6 px-2 text-[10px]" onClick={startReplay}>Replay</Button>
+              {(simState.serialReplay.length > 0 || simState.serialRxQueue.length > 0) && (
+                <span className="text-muted-foreground">
+                  {simState.serialReplay.length} lines to come{simState.serialReplay[0] ? ` (next at ${simState.serialReplay[0].atMs} ms)` : ''}
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Simulated Serial Monitor Output */}
           <div className="rounded border border-border/40 bg-background/80 p-2 space-y-1">

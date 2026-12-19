@@ -1,6 +1,11 @@
+import { catalogMessage, type MessageArgs, type MessageId } from '@/lang/diagnostics/messages';
+
 export interface Problem {
   severity: 'error' | 'warning' | 'info';
   message: string;
+  /** catalogue id + arguments, so the IDE can show the message in the reader's language and dialect */
+  messageId?: MessageId;
+  messageArgs?: MessageArgs;
   line: number;
   col?: number;
   file?: string;
@@ -9,16 +14,56 @@ export interface Problem {
 export interface LintEditorOptions {
   /** True when a personal dialect is active in the IDE. */
   dialectActive?: boolean;
+  /** Project-relative file name for Cortex diagnostics. */
+  fileName?: string;
+  /** Open workspace files (project-relative path -> stripped source) for Cortex imports. */
+  workspaceFiles?: Record<string, string>;
+}
+
+export function isCortexHeader(code: string): boolean {
+  const first = code.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0]?.trim() ?? '';
+  return first === '#!sdev cortex';
 }
 
 /** Existing editor diagnostics after hardware blocks have been removed. */
 export function lintEditorSource(code: string, opts: LintEditorOptions = {}): Problem[] {
+  if (isCortexHeader(code)) return [];
   if (/^\s*(\/\/[^\n]*\n\s*)*!#ai\b/.test(code)) return lintCanonical(code, opts).filter((p) => p.severity === 'error');
   return lintCanonical(code, opts);
 }
 
-/** Ordinary files need no hardware reader or execution engine. */
+/** Ordinary files need no hardware reader or execution engine; Cortex loads its checker on demand. */
 export async function lintEditorFile(code: string, opts: LintEditorOptions = {}): Promise<Problem[]> {
+  if (isCortexHeader(code)) {
+    const { compileCortexSelf, formatCortexSelf } = await import('@/lang-bridge/cortex-self');
+    const file = opts.fileName || 'main.sdev';
+    const ws = opts.workspaceFiles ?? {};
+    const readFile = (relPath: string): string | null => {
+      const norm = relPath.replace(/\\/g, '/').replace(/^\.\//, '');
+      return ws[norm] ?? ws[relPath] ?? null;
+    };
+    const res = await compileCortexSelf({ file, source: code, vfsFiles: ws, readFile });
+    const problems: Problem[] = res.diagnostics.map((d) => ({
+      severity: d.severity === 'warning' ? 'warning' : 'error',
+      line: d.span.line,
+      col: d.span.col,
+      file: d.file,
+      message: `[${d.code}] ${d.message}${d.fix ? ` (fix: '${d.fix.text}')` : ''}`,
+    }));
+    if (res.ok) {
+      const fmt = await formatCortexSelf(code, file);
+      if (fmt.ok && fmt.text !== code.replace(/\r\n?/g, '\n')) {
+        problems.push({
+          severity: 'info',
+          line: 1,
+          col: 1,
+          file,
+          message: '[W0501] Module differs from canonical Cortex layout — click Format (Ctrl+Shift+I).',
+        });
+      }
+    }
+    return problems;
+  }
   if (/^[ \t]*board\s+/m.test(code)) {
     const { stripBoardBlocks } = await import('@/lang/hardware/strip');
     code = stripBoardBlocks(code);
@@ -40,6 +85,10 @@ function stripLineComment(line: string): string {
     if (ch === '/' && line[i + 1] === '/') return line.slice(0, i);
   }
   return line;
+}
+
+function caught(severity: Problem['severity'], line: number, messageId: MessageId, messageArgs: MessageArgs): Problem {
+  return { severity, line, message: catalogMessage(messageId, messageArgs), messageId, messageArgs };
 }
 
 function lintCanonical(code: string, opts: LintEditorOptions = {}): Problem[] {
@@ -84,7 +133,7 @@ function lintCanonical(code: string, opts: LintEditorOptions = {}): Problem[] {
       else if (ch === ']') openBrackets--;
     }
     if (openString) {
-      problems.push({ severity: 'error', line: stringStartLine, message: `Unterminated string starting on line ${stringStartLine}.` });
+      problems.push(caught('error', stringStartLine, 'unterminated-string', { line: stringStartLine }));
       openString = null;
     }
 
@@ -110,15 +159,19 @@ function lintCanonical(code: string, opts: LintEditorOptions = {}): Problem[] {
   });
 
   if (openBlocks > 0) {
-    problems.push({ severity: 'error', line: lines.length, message: `${openBlocks} unclosed block${openBlocks === 1 ? '' : 's'} — missing ";;"`});
+    problems.push(caught('error', lines.length, 'unclosed-blocks', { count: openBlocks, s: openBlocks === 1 ? '' : 's', closer: ';;' }));
   } else if (openBlocks < 0) {
-    problems.push({ severity: 'error', line: lines.length, message: `${-openBlocks} extra ";;" — too many block closers` });
+    problems.push(caught('error', lines.length, 'extra-block-closers', { count: -openBlocks, closer: ';;' }));
   }
   if (openParens !== 0) {
-    problems.push({ severity: 'error', line: lines.length, message: openParens > 0 ? `${openParens} unclosed parenthesis` : `${-openParens} extra closing parens` });
+    problems.push(openParens > 0
+      ? caught('error', lines.length, 'unclosed-parens', { count: openParens })
+      : caught('error', lines.length, 'extra-parens', { count: -openParens }));
   }
   if (openBrackets !== 0) {
-    problems.push({ severity: 'error', line: lines.length, message: openBrackets > 0 ? `${openBrackets} unclosed brackets [` : `${-openBrackets} extra closing brackets ]` });
+    problems.push(openBrackets > 0
+      ? caught('error', lines.length, 'unclosed-brackets', { count: openBrackets })
+      : caught('error', lines.length, 'extra-brackets', { count: -openBrackets }));
   }
 
   return problems.slice(0, 100);

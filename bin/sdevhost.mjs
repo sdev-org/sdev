@@ -15,6 +15,8 @@
 //   read_file("sdev:args")                → CLI args, one per line
 //   read_file("sdev:ls:<dir>")            → directory entries, one per line
 //   read_file("sdev:exec:<cmd>")          → "<exit>\n<combined output>"
+//   read_file("sdev:run:<dir>\n<program>") → runs a v2 program text in <dir> on
+//                                           this host, stdio inherited → "<exit>"
 //   read_file("sdev:compile:self:<p>")    → "<bytecode hex> <pool hex>" (shipped compiler)
 //   read_file("sdev:compile:stage2:<p>")  → same, compiled by the compiler that
 //                                           lang/compiler/driver.sdev builds today
@@ -28,8 +30,11 @@
 //   any other path                        → the real filesystem
 // ─────────────────────────────────────────────────────────────────────────
 
-import { readFileSync, writeFileSync, appendFileSync, readdirSync, unlinkSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { readFileSync, writeFileSync, appendFileSync, readdirSync, unlinkSync, existsSync } from 'node:fs';
+import { execSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join as joinPath, dirname, resolve as resolvePath } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { compile as selfCompile, compileWith, bakedDriver } from '../src/lang-bridge/compile-self.mjs';
 import { applyFmath, writeBlobToMemory, readSliceFromMemory } from '../src/lang-bridge/seed-vm.mjs';
 
@@ -101,6 +106,68 @@ async function v1SelfStage2Driver() {
   return v1SelfSt2Drv;
 }
 
+let cortexDrv = null;
+async function cortexDriver() {
+  if (!cortexDrv) {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const seedPath = existsSync('lang/cortex/compiler/cortexc.v2.sdev')
+      ? 'lang/cortex/compiler/cortexc.v2.sdev'
+      : resolvePath(here, '../lang/cortex/compiler/cortexc.v2.sdev');
+    const src = readFileSync(seedPath, 'utf8');
+    cortexDrv = await selfCompile(src);
+  }
+  return cortexDrv;
+}
+
+function findCortexProjectRoot(file) {
+  let dir = dirname(resolvePath(file));
+  for (;;) {
+    if (existsSync(joinPath(dir, 'cortex.json'))) return dir;
+    const up = dirname(dir);
+    if (up === dir) return dirname(resolvePath(file));
+    dir = up;
+  }
+}
+
+async function lowerCortexInSeed(wasmModule, scriptPath) {
+  const prog = await cortexDriver();
+  let out = '';
+  let err = '';
+  let exitCode = 0;
+  let mem;
+  let allocStr;
+  const readText = (ptr, len) => decoder.decode(readSliceFromMemory(mem, ptr, len));
+  const hostRead = (p) => {
+    if (p === 'sdev:args') return `lower\n${scriptPath}`;
+    if (p === 'sdev:cwd') return process.cwd().replace(/\\/g, '/');
+    if (p.startsWith('sdev:')) return '';
+    try { return readFileSync(p, 'utf8'); } catch { return ''; }
+  };
+  const inst = await WebAssembly.instantiate(wasmModule, {
+    env: {
+      host_say_i32: (n) => { out += `${n}\n`; },
+      host_say_str: (ptr, len) => { out += readText(ptr, len) + '\n'; },
+      host_say_f64: (x) => { out += `${x}\n`; },
+      host_fmath: (op, a, b) => applyFmath(op, a, b),
+      host_read_file: (ptr, len) => writeBlobToMemory(mem, allocStr, encoder.encode(hostRead(readText(ptr, len)))),
+      host_write_file: (pPtr, pLen, dPtr, dLen) => {
+        const p = readText(pPtr, pLen);
+        if (p.startsWith('sdev:exit:')) { exitCode = Number(p.slice(10)) | 0; return 0; }
+        if (p === 'sdev:err') { err += readText(dPtr, dLen); return 0; }
+        return -1;
+      },
+      host_http_get: () => 0,
+    },
+  });
+  mem = inst.exports.memory;
+  allocStr = inst.exports.alloc_str;
+  const bytes = new Uint8Array(mem.buffer);
+  bytes.set(prog.stringPool, 0);
+  bytes.set(prog.bytecode, inst.exports.code_base());
+  inst.exports.set_prog_len(prog.bytecode.length);
+  inst.exports.run();
+  return { ok: exitCode === 0 && out.length > 0, v2: out, err };
+}
 // Anything the SDEV program may ask for that needs async work is resolved
 // up front, because the seed VM itself is synchronous.
 async function prefetch(scriptSrc, args) {
@@ -152,6 +219,15 @@ async function prefetch(scriptSrc, args) {
       }
       continue;
     }
+    if (key === 'sdev:driver:cortex') {
+      try {
+        const d = await cortexDriver();
+        put(key, `${hex(d.bytecode)} ${hex(d.stringPool)}`);
+      } catch (e) {
+        put(key, `error ${e?.message ?? e}`);
+      }
+      continue;
+    }
     const m = /^sdev:compile:(self|stage2|boot|v1|v1-self|v1-self-stage2):(.+)$/.exec(key);
     if (!m) continue;
     const [, mode, path] = m;
@@ -179,20 +255,46 @@ async function main() {
   // IDE's "v1 · Self-Hosted Compiler" runtime does.
   let v1Mode = false;
   let v1Self = false;
+  let cortexMode = false;
   if (rawArgs[0] === '--v1' || rawArgs[0] === '--v1-self') {
     v1Mode = true;
     v1Self = rawArgs[0] === '--v1-self';
     rawArgs.shift();
+  } else if (rawArgs[0] === '--cortex') {
+    cortexMode = true;
+    rawArgs.shift();
   }
   const [scriptPath, ...args] = rawArgs;
   if (!scriptPath) {
-    console.error('usage: node bin/sdevhost.mjs [--v1 | --v1-self] <program.sdev> [args...]');
+    console.error('usage: node bin/sdevhost.mjs [--v1 | --v1-self | --cortex] <program.sdev> [args...]');
     process.exit(2);
   }
-  const scriptSrc = readFileSync(scriptPath, 'utf8');
-  if (scriptSrc.split(/\r?\n/, 1)[0].trim() === '#!sdev v1') {
+  let scriptSrc = readFileSync(scriptPath, 'utf8');
+  const firstLine = scriptSrc.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0].trim();
+  if (firstLine === '#!sdev cortex') {
+    cortexMode = true;
+  } else if (firstLine === '#!sdev v1') {
     v1Mode = true;
   }
+
+  // The seed VM is a static asset under public/wasm — read by path at
+  // runtime, never imported, so no bundler ever pulls the binary into a chunk.
+  const seedAssetPath = '../public/wasm/sdev-seed' + '.wasm';
+  const wasmBytes = readFileSync(new URL(seedAssetPath, import.meta.url));
+  const module = await WebAssembly.compile(wasmBytes);
+
+  let cortexRoot = null;
+  if (cortexMode) {
+    cortexRoot = findCortexProjectRoot(scriptPath);
+    const lowered = await lowerCortexInSeed(module, scriptPath);
+    if (!lowered.ok) {
+      if (lowered.err) process.stderr.write(lowered.err.endsWith('\n') ? lowered.err : lowered.err + '\n');
+      process.exit(1);
+    }
+    if (lowered.err) process.stderr.write(lowered.err);
+    scriptSrc = lowered.v2;
+  }
+
   const table = await prefetch(scriptSrc, args);
 
   // Validate with both the reference compiler and the self-hosted compiler's
@@ -210,11 +312,10 @@ async function main() {
     process.stderr.write(`sdev: ${scriptPath}: ${msg}\n`);
     process.exit(1);
   }
-  // The seed VM is a static asset under public/wasm — read by path at
-  // runtime, never imported, so no bundler ever pulls the binary into a chunk.
-  const seedAssetPath = '../public/wasm/sdev-seed' + '.wasm';
-  const wasmBytes = readFileSync(new URL(seedAssetPath, import.meta.url));
-  const module = await WebAssembly.compile(wasmBytes);
+
+  if (cortexRoot) {
+    try { process.chdir(cortexRoot); } catch { /* ignore */ }
+  }
 
   let mem;
   let allocStr;
@@ -228,6 +329,7 @@ async function main() {
   };
   const hostRead = (path) => {
     if (table.has(path)) return table.get(path);
+    if (path === 'sdev:cwd') return process.cwd().replace(/\\/g, '/');
     if (path.startsWith('sdev:ls:')) {
       try { return readdirSync(path.slice(8)).join('\n'); } catch { return ''; }
     }
@@ -238,6 +340,22 @@ async function main() {
         return `0\n${out}`;
       } catch (e) {
         return `${e.status ?? 1}\n${(e.stdout ?? '') + (e.stderr ?? '')}`;
+      }
+    }
+    if (path.startsWith('sdev:run:')) {
+      const spec = path.slice(9);
+      const nl = spec.indexOf('\n');
+      const dir = nl < 0 ? '' : spec.slice(0, nl);
+      const tmp = joinPath(tmpdir(), `sdev-run-${process.pid}-${Date.now()}.sdev`);
+      writeFileSync(tmp, nl < 0 ? spec : spec.slice(nl + 1));
+      try {
+        const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), tmp.replace(/\\/g, '/')], {
+          cwd: dir || undefined,
+          stdio: 'inherit',
+        });
+        return String(r.status ?? 1);
+      } finally {
+        try { unlinkSync(tmp); } catch { /* already gone */ }
       }
     }
     if (path.startsWith('sdev:')) return '';

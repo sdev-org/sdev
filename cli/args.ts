@@ -16,7 +16,7 @@ export function value(name: string, short?: string): string | undefined {
 }
 
 const FLAGS_WITH_VALUES = new Set([
-  '--dialect', '--lang', '--to', '--from', '-o', '--out', '--as', '--ld',
+  '--dialect', '--lang', '--messages', '--to', '--from', '-o', '--out', '--as', '--ld',
   '--runtime', '--name', '--about', '--agent', '--brain', '--target',
   '--module', '--template', '-t', '--password', '--symbol',
 ]);
@@ -54,8 +54,9 @@ export function runOptions(): PrepareOptions {
   return {
     dialect: value('--dialect'),
     noExt: flag('--no-ext'),
+    frozen: flag('--frozen'),
     lang: value('--lang'),
-    runtime: rt === 'v1' || rt === 'v2' ? rt : undefined,
+    runtime: rt === 'v1' || rt === 'v2' || rt === 'cortex' ? rt : undefined,
     agent,
     brain,
     explain: flag('--explain'),
@@ -80,20 +81,30 @@ USAGE
   sdev <command> [options]
 
 PROJECT
-  new <name> [-t <tmpl>]  Create an SDEV project (templates: console, web, game, hardware, ml)
+  new <name> [-t <tmpl>]  Create an SDEV project (templates: console, cortex, web, game, hardware, ml)
   init [-t <tmpl>]        Initialize sdev.json in the current directory
 
-RUNNING
-  run [file]              Run a program (or project entry from sdev.json)
+RUNNING & CORTEX
+  run [file]              Run a program (v1, v2, dialect, !#ai, or #!sdev cortex)
+  run <share link>        Run a shared program (https://sdev.codes/g/<slug>) with only what its "// needs" header allows
+                          (--shared applies the same rules to a local file)
+  run <book.sdevbook>     Run a markdown notebook cell by cell (--book for a .md file, --json for results)
   edit <file>             Full-screen editor: ^S save, ^R run, ^F find, ^Q quit
   repl                    Interactive session
-  check <file>            Parse only, report syntax errors
-  lint <file>             Lint source (--target v1|v2-wasm|native-x64|arduino-cpp|web)
+  check <file> [--json]   Check syntax (full type & effect check for #!sdev cortex)
+  lock [file]             Pin used libraries and dialect to sdev.lock (run checks it; --frozen fails on change)
+  test <file> [--json]    Run the file's  # example: expr is expected  lines
+  lint <file> [--json]    Lint source (--target v1|v2-wasm|native-x64|arduino-cpp|web)
+  lsp                     Language server over stdio (diagnostics, hover, outline, go-to-definition, format)
+  sig <file>              Print public doc comments & signatures (#!sdev cortex)
+  holes <file> [--json]   List typed todo holes and in-scope bindings (#!sdev cortex)
+  lower <file> [-o]       Lower #!sdev cortex to canonical #!sdev v2
+  grammar [--gbnf|--json] Print the sdev Cortex grammar for constrained decoding
   api [query]             Search canonical API registry (--module <m>, --target <t>)
-  explain <CODE|name>     Explain a diagnostic code (SDEV001..SDEV015) or API
+  explain <CODE|name>     Explain a diagnostic code (SDEV001..015, C01xx..W0xxx) or API
   doctor                  Check SDEV toolchain, runtimes, and API registry health
   ast <file>              Print the syntax tree as JSON
-  fmt <file> [-w]         Format source (-w writes in place)
+  fmt <file> [-w|--check] Format source (-w writes in place, --check exits 1 if unformatted)
   watch <file>            Re-run on every save
 
 BUILDING
@@ -101,6 +112,9 @@ BUILDING
   run-bc <file.sdevc>     Run a container
   disasm <file>           Disassemble to bytecode text
   native <file> [-o]      Compile to a native x86-64 binary (--emit-asm for .s)
+  native <file> --target aarch64-none
+                          Bare-metal ARM64 ELF for QEMU virt or a board
+                          (--linker-script, --bin <flat.bin>, --no-semihost)
 
 FILES
   info <file>             Show everything recorded about a file
@@ -149,7 +163,7 @@ AGENT (understands however you write)
   agent status            What the agent has learned from your programs
   agent explain <file>    Show what it understood, line by line
   agent understand <file> Print the canonical sdev for a file [-o out]
-  agent promote <name>    Turn what it learned into a dialect [--rename]
+  agent promote <name>    Turn what it learned (words + line patterns) into a dialect [--rename] [--min-hits N]
   agent forget            Clear the agent's memory
 
 SETTINGS
@@ -165,6 +179,7 @@ OPTIONS
   --runtime <v1|v2>       Override the runtime
   --no-ext                Ignore enabled extensions
   --lang <Language>       Source language for the lexer
+  --messages <en|bg|es|fr|de>  Language for error messages (default: the dialect's, or SDEV_LANG)
   --agent <mode>          off | auto | on | strict (or local / online)
   --brain <where>         auto (this computer's AI, free) | local | online (website AI, uses credits) | none
                           SDEV_AGENT_LOCAL_URL / SDEV_AGENT_LOCAL_MODEL pick the local model (default Ollama, qwen2.5-coder:7b)

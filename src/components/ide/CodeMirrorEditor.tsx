@@ -1,9 +1,9 @@
 import { useRef, useEffect, useImperativeHandle, forwardRef, useMemo } from 'react';
-import { EditorState, Compartment, StateEffect, type Extension } from '@codemirror/state';
+import { EditorState, Compartment, StateEffect, StateField, RangeSetBuilder, type Extension } from '@codemirror/state';
 import {
   EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter,
   highlightSpecialChars, drawSelection, dropCursor, rectangularSelection,
-  crosshairCursor, tooltips, hoverTooltip,
+  crosshairCursor, tooltips, hoverTooltip, Decoration, type DecorationSet,
 } from '@codemirror/view';
 import {
   defaultKeymap, history, historyKeymap, indentWithTab,
@@ -22,6 +22,7 @@ import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { tags as t } from '@lezer/highlight';
 
 import { SDEV_KEYWORDS, SDEV_BUILTINS, SDEV_CONSTANTS, SDEV_SNIPPETS, getHoverDoc } from '@/lang/registry/builtin-docs';
+import { examplesFor } from '@/lang/tools/examples';
 import type { IdeSettings } from '@/ide/types';
 import type { Problem } from './IdeProblems';
 
@@ -32,7 +33,32 @@ export interface IdeEditorHandle {
   format: () => void;
   insertAtCursor: (text: string) => void;
   getWordAtCursor?: () => string | null;
+  /** mark lines (1-based), e.g. the chain behind a debugger "Why?"; [] clears */
+  highlightLines?: (lines: number[]) => void;
 }
+
+/* ── highlighted lines (debugger "Why?" chains) ────────────────────── */
+
+const setHighlightedLines = StateEffect.define<number[]>();
+const highlightedLineMark = Decoration.line({ class: 'cm-sdev-why-line' });
+const highlightedLinesField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    let next = deco.map(tr.changes);
+    for (const e of tr.effects) {
+      if (!e.is(setHighlightedLines)) continue;
+      const builder = new RangeSetBuilder<Decoration>();
+      const doc = tr.state.doc;
+      for (const n of [...new Set(e.value)].filter((l) => l >= 1 && l <= doc.lines).sort((a, b) => a - b)) {
+        const at = doc.line(n).from;
+        builder.add(at, at, highlightedLineMark);
+      }
+      next = builder.finish();
+    }
+    return next;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
 
 interface Props {
   value: string;
@@ -52,11 +78,20 @@ interface Props {
 const KEYWORD_SET = new Set(SDEV_KEYWORDS);
 const BUILTIN_SET = new Set(SDEV_BUILTINS.map(b => b.name));
 const CONSTANT_SET = new Set(SDEV_CONSTANTS);
+const TYPE_SET = new Set(['int', 'num', 'bool', 'text', 'list', 'map', 'json', 'tensor', 'Result', 'Error']);
 
-const sdevLanguage = StreamLanguage.define<{ inBlockComment: boolean }>({
+const sdevLanguage = StreamLanguage.define<{ inBlockComment: boolean; inTripleString: boolean }>({
   name: 'sdev',
-  startState: () => ({ inBlockComment: false }),
+  startState: () => ({ inBlockComment: false, inTripleString: false }),
   token(stream, state) {
+    if (state.inTripleString) {
+      while (!stream.eol()) {
+        if (stream.match('"""')) { state.inTripleString = false; break; }
+        if (stream.peek() === '\\') { stream.next(); if (!stream.eol()) stream.next(); continue; }
+        stream.next();
+      }
+      return 'string';
+    }
     if (state.inBlockComment) {
       while (!stream.eol()) {
         if (stream.match('*/')) { state.inBlockComment = false; break; }
@@ -66,9 +101,23 @@ const sdevLanguage = StreamLanguage.define<{ inBlockComment: boolean }>({
     }
     if (stream.eatSpace()) return null;
 
+    if (stream.sol() && (stream.match(/^#!sdev\b.*/) || stream.match(/^#!dialect\b.*/) || stream.match(/^!#ai\b.*/))) {
+      return 'keyword';
+    }
     if (stream.match('/*')) { state.inBlockComment = true; return 'comment'; }
     if (stream.match('//')) { stream.skipToEnd(); return 'comment'; }
     if (stream.match('#')) { stream.skipToEnd(); return 'comment'; }
+
+    if (stream.match('"""')) {
+      let closed = false;
+      while (!stream.eol()) {
+        if (stream.match('"""')) { closed = true; break; }
+        if (stream.peek() === '\\') { stream.next(); if (!stream.eol()) stream.next(); continue; }
+        stream.next();
+      }
+      if (!closed) state.inTripleString = true;
+      return 'string';
+    }
 
     const quote = stream.peek();
     if (quote === '"' || quote === "'" || quote === '`') {
@@ -89,9 +138,10 @@ const sdevLanguage = StreamLanguage.define<{ inBlockComment: boolean }>({
       const word = stream.current();
       if (KEYWORD_SET.has(word)) return 'keyword';
       if (CONSTANT_SET.has(word)) return 'constant';
+      if (TYPE_SET.has(word)) return 'typeName';
       if (BUILTIN_SET.has(word)) return 'builtin';
       if (stream.peek() === '(') return 'function';
-      if (/^[A-Z]/.test(word)) return 'type';
+      if (/^[A-Z]/.test(word)) return 'typeName';
       return 'variable';
     }
 
@@ -175,8 +225,14 @@ const sdevHover = hoverTooltip((view, pos) => {
   while (end < to && /\w/.test(text[end - from])) end++;
   if (start === end) return null;
   const word = text.slice(start - from, end - from);
-  const doc = getHoverDoc(word);
+  const examples = examplesFor(view.state.doc.toString(), word);
+  const doc = getHoverDoc(word) ?? (examples.length
+    ? { title: `${word}(…) — your function`, doc: '' }
+    : null);
   if (!doc) return null;
+  const exampleText = examples.length
+    ? `${doc.doc ? '\n\n' : ''}Examples (run with sdev test):\n${examples.map((e) => `  ${e.expr} is ${e.expected}`).join('\n')}`
+    : '';
   return {
     pos: start, end, above: true,
     create() {
@@ -184,7 +240,8 @@ const sdevHover = hoverTooltip((view, pos) => {
       dom.className = 'cm-sdev-hover';
       dom.innerHTML = `<div class="cm-sdev-hover-title"></div><div class="cm-sdev-hover-doc"></div>`;
       (dom.firstChild as HTMLElement).textContent = doc.title;
-      (dom.lastChild as HTMLElement).textContent = doc.doc;
+      (dom.lastChild as HTMLElement).textContent = doc.doc + exampleText;
+      if (exampleText) (dom.lastChild as HTMLElement).style.whiteSpace = 'pre-wrap';
       return { dom };
     },
   };
@@ -272,6 +329,7 @@ function makeTheme(fontSize: number, fontFamily: string): Extension {
     },
     '.cm-sdev-hover-doc': { fontSize: '11px', color: 'hsl(var(--muted-foreground))', lineHeight: '1.5' },
     '.cm-lint-marker': { width: '0.8em', height: '0.8em' },
+    '.cm-sdev-why-line': { backgroundColor: 'hsl(var(--primary) / 0.12)', boxShadow: 'inset 2px 0 0 hsl(var(--primary))' },
     '.cm-diagnostic': { fontFamily: "'JetBrains Mono', monospace", fontSize: '11px' },
   });
 }
@@ -328,6 +386,7 @@ export const CodeMirrorEditor = forwardRef<IdeEditorHandle, Props>(function Code
         lintGutter(),
         tooltips({ position: 'absolute' }),
         sdevHover,
+        highlightedLinesField,
         sdevLanguage,
         syntaxHighlighting(sdevHighlight, { fallback: true }),
         keymap.of([
@@ -429,6 +488,9 @@ export const CodeMirrorEditor = forwardRef<IdeEditorHandle, Props>(function Code
         scrollIntoView: true,
       });
       view.focus();
+    },
+    highlightLines(lines: number[]) {
+      viewRef.current?.dispatch({ effects: setHighlightedLines.of(lines) });
     },
     focus() { viewRef.current?.focus(); },
     openFind() { const v = viewRef.current; if (v) { openSearchPanel(v); } },

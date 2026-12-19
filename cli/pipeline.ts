@@ -3,9 +3,10 @@
  *   strip signature -> resolve `#!dialect` / active dialect -> apply extensions
  *   -> resolve `use` libraries -> execute on v1 or v2 (WASM seed VM).
  */
+import { guardEnvironment, type Permission } from '@/lang/permissions';
 import './env';
 import { readFileSync, existsSync } from 'node:fs';
-import { resolve, dirname, isAbsolute } from 'node:path';
+import { resolve, dirname, isAbsolute, relative } from 'node:path';
 import { Lexer } from '@/lang/core/lexer';
 import { Parser } from '@/lang/core/parser';
 import { Interpreter } from '@/lang/runtime/interpreter';
@@ -18,25 +19,57 @@ const IDE_URL = 'https://web.sdev.codes/ide';
 const DEFAULT_TURTLE: TurtleState = { x: 0, y: 0, angle: 0, penDown: true, color: '#000000', width: 1 };
 import { resolveLinks, type LinkableFile } from '@/lang/tools/linker';
 import { applyExtensions } from '@/lang/dialect/extensions';
-import { resolveLibraries } from '@/lang/dialect/registry';
+import { resolveLibraries, type LibraryBundle } from '@/lang/dialect/registry';
+import { checkLock, LOCK_FILE, lockPins, parseLock, type LockFile } from '@/lang/dialect/lockfile';
 import { resolveDialectSource } from '@/lang/dialect/resolve';
 import { extractDialectDirective, isDialectSdevFile, parseDialectFromSdev } from '@/lang/dialect/sdev-format';
 import { readSignature, stripSignature, type FileSignature } from '@/lang/dialect/signature';
-import type { DialectSpec } from '@/lang/dialect/spec';
+import { preludeSource, type DialectSpec } from '@/lang/dialect/spec';
+import { authorLine, chooseMessageLanguage, localizeError, wantsLocalizedErrors } from '@/lang/diagnostics/messages';
 import { definedNames } from '@/lang/agent/sense';
 import { senseFile, understand, understandAsync, wordsNeedReading, type AgentMode, type BrainMode, type UnderstandResult } from '@/lang/agent';
+import {
+  compileCortexSelfSync,
+  formatCortexDiagnostic,
+  isCortex,
+  warmCortexSelf,
+} from '@/lang-bridge/cortex-self';
 import { activeDialect, findDialect, runtimePreference } from './store';
 
 export interface PrepareOptions {
   dialect?: string;
   noExt?: boolean;
   lang?: string;
-  runtime?: 'v1' | 'v2';
+  runtime?: 'v1' | 'v2' | 'cortex';
   agent?: AgentMode;
   brain?: BrainMode;
   explain?: boolean;
   /** the file being prepared; its `link`/`use` files are read relative to it (else the CWD) */
   file?: string | null;
+  /** fail instead of warning when libraries or the dialect differ from sdev.lock */
+  frozen?: boolean;
+  /** run as someone else's shared program, allowed only these host groups (its `// needs` header) */
+  permissions?: readonly Permission[];
+}
+
+/** The `sdev.lock` that governs a file: next to it, else in the CWD. */
+export function findLockFile(entryPath: string | null): string | null {
+  const dirs = [entryPath ? dirname(resolve(entryPath)) : null, process.cwd()].filter(Boolean) as string[];
+  for (const d of dirs) {
+    const p = resolve(d, LOCK_FILE);
+    if (existsSync(p)) return p;
+  }
+  return null;
+}
+
+export function loadLock(entryPath: string | null): { path: string; lock: LockFile } | null {
+  const path = findLockFile(entryPath);
+  if (!path) return null;
+  try {
+    return { path, lock: parseLock(readFileSync(path, 'utf8')) };
+  } catch (e) {
+    throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 export interface Prepared {
@@ -44,6 +77,8 @@ export interface Prepared {
   signature: FileSignature | null;
   dialect: DialectSpec | null;
   runtime: 'v1' | 'v2';
+  surface?: 'v1' | 'v2' | 'cortex';
+  projectRoot?: string | null;
   agent: UnderstandResult | null;
   /** the file holds `board` firmware blocks (set aside before running) */
   hasBoard?: boolean;
@@ -112,9 +147,54 @@ function shouldSkipUnderstander(
   return !quick.suspicious && quick.parses;
 }
 
+function findCortexRoot(file: string): string {
+  let dir = dirname(resolve(file));
+  for (;;) {
+    if (existsSync(resolve(dir, 'cortex.json'))) return dir;
+    const up = dirname(dir);
+    if (up === dir) return dirname(resolve(file));
+    dir = up;
+  }
+}
+
 function prepareStage(rawSource: string, opts: PrepareOptions) {
   const signature = readSignature(rawSource);
-  const body = stripBoardBlocks(stripSignature(rawSource));
+  const plainSource = stripSignature(rawSource);
+  if (isCortex(plainSource) || opts.runtime === 'cortex') {
+    const root = opts.file ? findCortexRoot(opts.file) : process.cwd();
+    const relName = opts.file ? relative(root, resolve(opts.file)).replace(/\\/g, '/') : 'main.sdev';
+    const readFile = (p: string) => {
+      try {
+        return stripSignature(readFileSync(resolve(root, p), 'utf8'));
+      } catch {
+        return null;
+      }
+    };
+    const r = compileCortexSelfSync({ file: relName, source: plainSource, readFile });
+    if (!r) {
+      throw new Error('Self-hosted Cortex compiler VM is not warmed yet; call warmCortexSelf() or prepareAsync().');
+    }
+    if (!r.ok || !r.v2) {
+      const errs = r.diagnostics
+        .filter((d) => d.severity === 'error')
+        .map((d) => formatCortexDiagnostic(d));
+      throw new Error(errs.join('\n') || 'Cortex compilation failed');
+    }
+    for (const w of r.diagnostics.filter((d) => d.severity === 'warning')) {
+      process.stderr.write(formatCortexDiagnostic(w) + '\n');
+    }
+    return {
+      signature,
+      dialect: null,
+      runtime: 'v2' as const,
+      surface: 'cortex' as const,
+      projectRoot: root,
+      code: r.v2,
+      needsUnderstand: false,
+      hasBoard: false,
+    };
+  }
+  const body = stripBoardBlocks(plainSource);
   const fallbackDialect = resolveDialect(signature, opts.dialect);
 
   let code: string;
@@ -143,8 +223,8 @@ function prepareStage(rawSource: string, opts: PrepareOptions) {
     dialect = resolved.dialect;
   }
 
-  const runtime =
-    opts.runtime ??
+  const runtime: 'v1' | 'v2' =
+    (opts.runtime === 'v1' || opts.runtime === 'v2' ? opts.runtime : null) ??
     shebangRuntime(body) ??
     (signature?.rt === 'v2' ? 'v2' : null) ??
     (dialect ? 'v2' : null) ??
@@ -152,7 +232,7 @@ function prepareStage(rawSource: string, opts: PrepareOptions) {
 
   const needsUnderstand = !shouldSkipUnderstander(code, dialect, runtime, opts.agent);
   const hasBoard = extractBoardBlock(stripSignature(rawSource)) !== null;
-  return { signature, dialect, runtime, code, needsUnderstand, hasBoard };
+  return { signature, dialect, runtime, surface: runtime, projectRoot: null, code, needsUnderstand, hasBoard };
 }
 
 function finishPrepare(
@@ -161,8 +241,17 @@ function finishPrepare(
   agent: UnderstandResult | null,
 ): Prepared {
   let code = agent ? agent.source : stage.code;
-  if (!opts.noExt) code = applyExtensions(code);
-  return { code, signature: stage.signature, dialect: stage.dialect, runtime: stage.runtime, agent, hasBoard: stage.hasBoard };
+  if (!opts.noExt && stage.surface !== 'cortex') code = applyExtensions(code);
+  return {
+    code,
+    signature: stage.signature,
+    dialect: stage.dialect,
+    runtime: stage.runtime,
+    surface: stage.surface,
+    projectRoot: stage.projectRoot,
+    agent,
+    hasBoard: stage.hasBoard,
+  };
 }
 
 /**
@@ -188,8 +277,11 @@ export function prepare(rawSource: string, opts: PrepareOptions = {}): Prepared 
   return finishPrepare(stage, opts, agent);
 }
 
-/** Same as `prepare`, but may also consult the configured AI brain when needed. */
+/** Same as `prepare`, but warms the self-hosted Cortex compiler VM and may consult the AI brain when needed. */
 export async function prepareAsync(rawSource: string, opts: PrepareOptions = {}): Promise<Prepared> {
+  if (isCortex(stripSignature(rawSource)) || opts.runtime === 'cortex') {
+    await warmCortexSelf();
+  }
   const stage = prepareStage(rawSource, opts);
   const agent = stage.needsUnderstand
     ? await understandAsync(stage.code, { mode: opts.agent, brain: opts.brain, dialect: stage.dialect, projectNames: referencedNames(opts.file ?? null, stage.code) })
@@ -246,6 +338,8 @@ export function localLinkFiles(entryPath: string | null, source: string): Linkab
 export interface RunOutcome {
   success: boolean;
   error?: string;
+  /** the line the compiler named, in `prepared.code` (dialect prelude included) */
+  errorLine?: number;
   webState?: WebState | null;
   webHtml?: string | null;
 }
@@ -254,30 +348,68 @@ export async function runPrepared(
   prepared: Prepared,
   entryPath: string | null,
   opts: PrepareOptions = {},
+  /** where program output goes (default: stdout) — `sdev test` captures it */
+  sink?: (line: string) => void,
 ): Promise<RunOutcome> {
-  const say = (line: string) => process.stdout.write(line + '\n');
+  const say = sink ?? ((line: string) => process.stdout.write(line + '\n'));
+
+  let locked: { path: string; lock: LockFile } | null;
+  try {
+    locked = loadLock(entryPath);
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  /** Compare what this run resolved with sdev.lock: warn, or stop under --frozen. */
+  const lockFailure = async (used: LibraryBundle[]): Promise<string | null> => {
+    if (!locked) return null;
+    const problems = await checkLock(locked.lock, used, prepared.dialect);
+    if (problems.length && opts.frozen) {
+      return `sdev.lock check failed (--frozen):\n  ${problems.map((p) => p.message).join('\n  ')}`;
+    }
+    for (const p of problems) process.stderr.write(`warning: ${p.message}\n`);
+    return null;
+  };
 
   if (prepared.runtime === 'v2') {
     const { runWasm, WasmSubsetError } = await import('@/lang-bridge/wasm-runtime');
+    const used: LibraryBundle[] = [];
     const modules = {
       ...(entryPath ? localModules(entryPath, prepared.code) : {}),
-      ...(await resolveLibraries(prepared.code)),
+      ...(await resolveLibraries(prepared.code, {
+        pins: locked ? lockPins(locked.lock) : undefined,
+        onBundle: (b) => used.push(b),
+      })),
     };
+    const v2LockError = await lockFailure(used);
+    if (v2LockError) return { success: false, error: v2LockError };
+    const prevCwd = process.cwd();
+    const targetCwd = prepared.surface === 'cortex' && prepared.projectRoot ? prepared.projectRoot : null;
     try {
+      if (targetCwd && targetCwd !== prevCwd) process.chdir(targetCwd);
       const r = await runWasm(prepared.code, modules, {
-        sourceLanguage: opts.lang ?? 'auto',
+        sourceLanguage: prepared.surface === 'cortex' ? 'English' : (opts.lang ?? 'auto'),
         dialect: prepared.dialect,
+        cwd: (targetCwd ?? prevCwd).replace(/\\/g, '/'),
+        permissions: opts.permissions,
       });
       for (const line of r.output) say(line);
-      return { success: r.success, error: r.error ?? undefined };
+      return { success: r.success, error: r.error ?? undefined, errorLine: r.errorLine };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       return {
         success: false,
         error: e instanceof WasmSubsetError ? `the self-hosted sdev compiler cannot compile this yet: ${msg}` : msg,
+        errorLine: e instanceof WasmSubsetError ? e.line : undefined,
       };
+    } finally {
+      if (targetCwd && process.cwd() !== prevCwd) {
+        try { process.chdir(prevCwd); } catch { /* ignore */ }
+      }
     }
   }
+
+  const v1LockError = await lockFailure([]);
+  if (v1LockError) return { success: false, error: v1LockError };
 
   try {
     const linkFiles = localLinkFiles(entryPath, prepared.code);
@@ -306,6 +438,7 @@ export async function runPrepared(
       () => turtle,
       (state) => { turtle = { ...turtle, ...state }; },
     ).forEach((fn, name) => interpreter.getGlobalEnv().define(name, fn));
+    if (opts.permissions) guardEnvironment(interpreter.getGlobalEnv(), opts.permissions);
     interpreter.interpret(ast);
     const note = (msg: string) => process.stderr.write(process.stderr.isTTY ? `\x1b[2m${msg}\x1b[0m\n` : `${msg}\n`);
     if (drawn > 0) {
@@ -322,6 +455,27 @@ export async function runPrepared(
   } catch (e) {
     return { success: false, error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/**
+ * A failed run's message in the reader's language, with keywords spelled the
+ * way the program's dialect spells them (`--messages <lang>` or SDEV_LANG pick
+ * the language; a dialect in one of our languages picks its own). Plain
+ * English canonical programs keep the tools' own wording.
+ */
+export function runErrorMessage(prepared: Pick<Prepared, 'dialect' | 'code'>, outcome: RunOutcome, explicit?: string | null): string {
+  const error = outcome.error ?? 'program failed';
+  const lang = chooseMessageLanguage({ dialect: prepared.dialect, explicit: explicit ?? process.env.SDEV_LANG ?? null });
+  if (!wantsLocalizedErrors(lang, prepared.dialect)) return error;
+  const prelude = prepared.dialect ? preludeSource(prepared.dialect) : '';
+  const offset = prelude ? prelude.split('\n').length : 0;
+  return localizeError(error, {
+    lang,
+    dialect: prepared.dialect,
+    line: authorLine(outcome.errorLine, offset),
+    source: prepared.code,
+    lineOffset: offset,
+  });
 }
 
 export function readSource(file: string): string {

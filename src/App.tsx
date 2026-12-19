@@ -9,6 +9,7 @@ import { DialectsProvider } from "@/contexts/DialectsContext";
 import { SitePreferencesProvider } from "@/contexts/SitePreferencesContext";
 const Index = lazy(() => import("./pages/Index"));
 const PrismV2 = lazy(() => import("./pages/PrismV2"));
+const Cortex = lazy(() => import("./pages/Cortex"));
 const SyntaxFree = lazy(() => import("./pages/SyntaxFree"));
 
 const Launch = lazy(() => import("./pages/Launch"));
@@ -30,6 +31,7 @@ const Terms = lazy(() => import("./pages/Terms"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
+const CookieConsent = lazy(() => import("./components/site/CookieConsent").then((m) => ({ default: m.CookieConsent })));
 
 const PageFallback = () => (
   <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground text-sm">
@@ -65,6 +67,7 @@ const App = () => (
 
             <Route path="/ide" element={<IDEPage />} />
             <Route path="/v2" element={<PrismV2 />} />
+            <Route path="/cortex" element={<Cortex />} />
             <Route path="/syntax-free" element={<SyntaxFree />} />
             <Route path="/no-syntax" element={<SyntaxFree />} />
             <Route path="/dialects" element={<Dialects />} />
@@ -83,6 +86,9 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
             </Routes>
+          </Suspense>
+          <Suspense fallback={null}>
+            <CookieConsent />
           </Suspense>
         </AppRouter>
       </TooltipProvider>

@@ -3,6 +3,7 @@ import { useSitePreferences } from '@/contexts/SitePreferencesContext';
 import type { SiteTranslationKey } from '@/lib/site-i18n';
 import { SdevMark } from './SdevMark';
 import releaseInfo from '../../../release.json';
+import { openCookieSettings } from '@/lib/cookie-settings';
 
 const COLS: { headingKey: SiteTranslationKey; links: [SiteTranslationKey, string][] }[] = [
   {
@@ -18,6 +19,7 @@ const COLS: { headingKey: SiteTranslationKey; links: [SiteTranslationKey, string
     headingKey: 'footer.col.learn',
     links: [
       ['footer.link.prismV2', '/v2'],
+      ['footer.link.cortex', '/cortex'],
       ['footer.link.noSyntax', '/syntax-free'],
       ['footer.link.docs', '/docs'],
       ['footer.link.bookEn', '/sdev-book-en.pdf'],
@@ -84,6 +86,13 @@ export function SiteFooter() {
                     )}
                   </li>
                 ))}
+                {c.headingKey === 'footer.col.accountLegal' && (
+                  <li>
+                    <button type="button" onClick={openCookieSettings} className="text-sm text-foreground/80 hover:text-[hsl(var(--lime))] transition-colors">
+                      Cookie settings
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
           ))}
